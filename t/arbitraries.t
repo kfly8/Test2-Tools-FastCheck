@@ -6,7 +6,7 @@ use Test2::V0;
 # correct, and the same seed leads to the same value.
 
 use ArbitraryAssertions;
-use List::Util qw(all uniq);
+use List::Util qw(all max min uniq);
 use Test2::Tools::FastCheck;
 use Test2::Tools::FastCheck::Util qw(INFINITY is_big_int is_boolean is_integer is_neg_zero is_number is_string);
 
@@ -14,6 +14,11 @@ sub correct ($name, @args) { ok lives { assert_arbitrary(@args) }, $name or diag
 
 sub range ($arb, $min = 'min', $max = 'max') {
     return fc->tuple($arb, $arb)->map(sub ($t) { my ($x, $y) = sort { $a <=> $b } @$t; +{ $min => $x, $max => $y } });
+}
+# Excluding both bounds is an error when they are consecutive numbers. Stay away from that.
+sub has_values_in_between ($min, $max) {
+    return $min != $max && min(abs $min, abs $max) < 1e30 if max(abs $min, abs $max) == INFINITY;
+    return $max - $min > max(1e-40, 1e-6 * max(abs $min, abs $max));
 }
 # -0 is considered as strictly lower than 0
 sub is_before ($x, $y) { $x < $y || $x == $y && is_neg_zero($x) && !is_neg_zero($y) }
@@ -38,7 +43,7 @@ subtest numbers => sub {
             },
             constraints => fc->tuple(
                 range(fc->$type(no_nan => 1)), fc->record({ map { $_ => fc->boolean } qw(min_excluded max_excluded no_nan) }),
-            )->filter(sub ($t) { $t->[0]{min} < $t->[0]{max} && $t->[0]{max} - $t->[0]{min} > 1e-300 })
+            )->filter(sub ($t) { has_values_in_between($t->[0]{min}, $t->[0]{max}) })
              ->map(sub ($t) { +{ %{ $t->[0] }, %{ $t->[1] } } }),
             without_context => 1;
         correct "$type without integers" => sub ($c) { fc->$type(no_integer => 1, no_default_infinity => $c) },

@@ -135,6 +135,8 @@ export const cases = {
   'lorem sentences': fc.lorem({ mode: 'sentences' }),
   double: fc.double(),
   'double -1..1': fc.double({ min: -1, max: 1 }),
+  'double below -0': fc.double({ min: -1, max: -0, maxExcluded: true, noNaN: true }),
+  'double above -0': fc.double({ min: -0, max: 1e-323, noNaN: true }),
   'double 0..1 excluded': fc.double({ min: 0, max: 1, minExcluded: true, maxExcluded: true, noNaN: true }),
   'double finite': fc.double({ noDefaultInfinity: true, noNaN: true }),
   'double no_integer': fc.double({ noInteger: true }),

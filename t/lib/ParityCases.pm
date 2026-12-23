@@ -164,6 +164,8 @@ sub parity_cases () {
         'lorem sentences'          => sub { fc->lorem(mode => 'sentences') },
         double                     => sub { fc->double },
         'double -1..1'             => sub { fc->double(min => -1, max => 1) },
+        'double below -0'          => sub { fc->double(min => -1, max => -0.0, max_excluded => 1, no_nan => 1) },
+        'double above -0'          => sub { fc->double(min => -0.0, max => 1e-323, no_nan => 1) },
         'double 0..1 excluded'     => sub { fc->double(min => 0, max => 1, min_excluded => 1, max_excluded => 1, no_nan => 1) },
         'double finite'            => sub { fc->double(no_default_infinity => 1, no_nan => 1) },
         'double no_integer'        => sub { fc->double(no_integer => 1) },

@@ -109,7 +109,8 @@ sub _refine_constraints_for_floating_only ($type, $c) {
 sub _floating ($type, @args) {
     my $c = parse_options($type->{label},
         [qw(min max min_excluded max_excluded no_default_infinity no_nan no_integer)], \@args);
-    $_ = $_ + 0 for grep { defined } @$c{qw(min max)};
+    # Not for the ones already being numbers: -0.0 + 0 is 0
+    $_ = $_ + 0 for grep { defined && !is_number($_) } @$c{qw(min max)};
     return _any_floating($type, $c) unless $c->{no_integer};
 
     my $only_integers_after = $type->{only_integers_after_this_value};
