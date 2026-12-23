@@ -1,0 +1,7 @@
+{
+  "private": true,
+  "type": "module",
+  "description": "Generates the fixtures used to compare the Perl port with fast-check",
+  "scripts": { "generate": "node generate.mjs ../../t/parity" },
+  "dependencies": { "fast-check": "5.0.1" }
+}
