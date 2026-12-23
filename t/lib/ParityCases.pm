@@ -276,7 +276,7 @@ sub parity_cases () {
         're escapes'           => sub { fc->string_matching(qr/^\d+\s\w\W\D\S.\x41\x{1f431}\n[^\d\s]$/) },
         're groups'            => sub { fc->string_matching(qr/^(a|b(?:c|)|(?<n>d+)){1,4}?$/) },
         're groups max_length' => sub { fc->string_matching(qr/^(a|bb(?:c|)|(?<n>d+)){1,4}x{2,}y?$/, max_length => 9) },
-        're property'          => sub { fc->string_matching(qr/^\p{Script=Hiragana}{2}\p{ASCII_Hex_Digit}\P{ASCII}$/) },
+        're property'          => sub { fc->string_matching(qr/^\p{Script=Thai}{2}\p{ASCII_Hex_Digit}\P{ASCII}$/) },
         're xsmall'            => sub { fc->string_matching(qr/^[\w-]*$/, size => 'xsmall') },
     );
 }

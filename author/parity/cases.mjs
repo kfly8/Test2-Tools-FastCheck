@@ -215,6 +215,6 @@ export const cases = {
   're escapes': fc.stringMatching(/^\d+\s\w\W\D\S.\x41\u{1f431}\n[^\d\s]$/u),
   're groups': fc.stringMatching(/^(a|b(?:c|)|(?<n>d+)){1,4}?$/u),
   're groups max_length': fc.stringMatching(/^(a|bb(?:c|)|(?<n>d+)){1,4}x{2,}y?$/u, { maxLength: 9 }),
-  're property': fc.stringMatching(/^\p{Script=Hiragana}{2}\p{ASCII_Hex_Digit}\P{ASCII}$/u),
+  're property': fc.stringMatching(/^\p{Script=Thai}{2}\p{ASCII_Hex_Digit}\P{ASCII}$/u),
   're xsmall': fc.stringMatching(/^[\w-]*$/u, { size: 'xsmall' }),
 };

@@ -2,6 +2,9 @@
   "private": true,
   "type": "module",
   "description": "Generates the fixtures used to compare the Perl port with fast-check",
-  "scripts": { "generate": "node generate.mjs ../../t/parity" },
+  "scripts": {
+    "generate": "node generate.mjs ../../t/parity",
+    "grapheme-ranges": "node grapheme-ranges.mjs ../../lib/Test2/Tools/FastCheck/GraphemeRanges.pm"
+  },
   "dependencies": { "fast-check": "5.0.1" }
 }

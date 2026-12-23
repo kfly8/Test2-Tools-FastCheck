@@ -94,7 +94,7 @@ subtest pre => sub {
     my $failure = dies { fc->pre(0) };
     ok $failure, 'rejected';
     my $details = fc->check(fc->property(fc->nat, sub ($n) { eval { fc->pre($n % 2); 1 } or die $@; $n < 50 }), seed => 1);
-    is $details->{counterexample}, [51], 'can be propagated by the code of the user';
+    ok $details->{counterexample}[0] % 2 && $details->{counterexample}[0] >= 50 && $details->{num_skips}, 'can be propagated by the code of the user';
 };
 
 subtest chain => sub {

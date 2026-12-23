@@ -1,5 +1,9 @@
 name: test
-on: [push, pull_request]
+on:
+  push:
+    branches:
+      - main
+  pull_request:
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -7,33 +11,37 @@ jobs:
       matrix:
         perl:
           [
+            "5.44",
             "5.42",
             "5.40",
             "5.38",
             "5.36",
-            "5.34",
-            "5.32",
-            "5.30",
-            "5.28",
-            "5.26",
-            "5.24",
-            "5.22",
-            "5.20",
-            "5.18",
-            "5.16",
-            "5.14",
-            "5.12",
-            "5.10"
           ]
     name: Perl ${{ matrix.perl }}
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v4
       - name: Setup perl
         uses: shogo82148/actions-setup-perl@v1
         with:
           perl-version: ${{ matrix.perl }}
       - name: Install dependencies
-        run: cpanm -nq --installdeps --with-develop --with-recommends .
-      - name: Run test
-        run: prove -lr t
+        run: cpm install -g --with-all
+      - run: perl Build.PL
+      - run: ./Build
+      - run: ./Build test
 
+  # The outputs of fast-check stored in t/parity are the ones of the pinned version
+  parity:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install --no-audit --no-fund
+        working-directory: author/parity
+      - run: npm run generate
+        working-directory: author/parity
+      - run: npm run grapheme-ranges
+        working-directory: author/parity
+      - run: git diff --exit-code t/parity lib
