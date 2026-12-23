@@ -53,9 +53,8 @@ my %ESCAPES = ("\n" => '\n', "\r" => '\r', "\t" => '\t', "\f" => '\f', "\0" => '
 
 sub stringify_string ($s) {
     # \0 followed by a digit would be read as another octal escape
-    $s =~ s{(\0(?=[0-9])|[^\x20-\x7e]|["\\\$\@])}{
-        length $1 && $ESCAPES{$1} && !($1 eq "\0" && substr($s, $+[0], 1) =~ /[0-9]/)
-            ? $ESCAPES{$1} : sprintf '\x{%x}', ord $1
+    $s =~ s{([^\x20-\x7e]|["\\\$\@])(?=([0-9])?)}{
+        $ESCAPES{$1} && !($1 eq "\0" && defined $2) ? $ESCAPES{$1} : sprintf '\x{%x}', ord $1
     }ge;
     return qq{"$s"};
 }

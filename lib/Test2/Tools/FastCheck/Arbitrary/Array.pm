@@ -15,7 +15,7 @@ use Test2::Tools::FastCheck::Arbitrary::Wrappers qw(restricted_integer);
 use Test2::Tools::FastCheck::Size qw(MAX_LENGTH_UPPER_BOUND depth_bias_from_size get_depth_context_for max_generated_length_from_size);
 use Test2::Tools::FastCheck::Stream;
 use Test2::Tools::FastCheck::Util qw(MAX_SAFE_INTEGER assert_unmappable fail floor_log2 max min parse_options);
-use Test2::Tools::FastCheck::Value qw(clone_if_needed set_clone_method);
+use Test2::Tools::FastCheck::Value qw(clone_if_needed has_clone_method set_clone_method);
 
 our @EXPORT_OK = qw(array unique_array sparse_array array_with_slices);
 BEGIN { *import = \&Exporter::import }
@@ -76,13 +76,13 @@ sub _safe_generate_n_items ($self, $n, $mrng, $bias_factor_items) {
 
 sub _wrapper ($self, $items_raw, $shrunk_once, $items_raw_length_context, $start_index) {
     my $items     = $shrunk_once ? $self->_pre_filter($items_raw) : $items_raw;
-    my $cloneable = grep { $_->has_to_be_cloned } @$items;
-    my @vs        = map { $_->value } @$items;
+    my $cloneable = grep { $_->{has_to_be_cloned} } @$items;
+    my @vs        = map { $cloneable ? $_->value : $_->{value_} } @$items;
     _make_it_cloneable(\@vs, $items) if $cloneable;
     return Value->new(\@vs, {
         shrunk_once    => $shrunk_once,
         length_context => @$items_raw == @$items ? $items_raw_length_context : undef,
-        items_contexts => [ map { $_->context } @$items ],
+        items_contexts => [ map { $_->{context} } @$items ],
         start_index    => $start_index,
     });
 }
@@ -132,54 +132,80 @@ sub can_shrink_without_context ($self, $value) {
     return @{ $self->_pre_filter([ map { Value->new($_) } @$value ]) } == @$value;
 }
 
-sub _shrink_item_by_item ($self, $value, $context, $end_index) {
-    my $ctxs = $context->{items_contexts};
-    return Stream->join_all(map {
-        my $index = $_;
-        Stream->lazy(sub {
-            $self->{arb}->shrink($value->[$index], $ctxs->[$index])->map(sub ($v) {
-                my @items = map { $_ == $index ? $v : Value->new(clone_if_needed($value->[$_]), $ctxs->[$_]) } 0 .. $#$value;
-                return [ \@items, undef, $index ];
-            });
-        });
-    } $context->{start_index} .. $end_index - 1);
+# The items of a candidate, except the one being shrunk. Values which do not have
+# to be cloned are immutable: they can be shared by all the candidates.
+sub _items_provider ($value, $ctxs) {
+    if (grep { ref $_ && has_clone_method($_) } @$value) {
+        return sub ($from, $to) { map { Value->new(clone_if_needed($value->[$_]), $ctxs->[$_]) } $from .. $to };
+    }
+    my @items;
+    return sub ($from, $to) {
+        @items = map { Value->new($value->[$_], $ctxs->[$_]) } 0 .. $#$value if !@items;
+        return @items[ $from .. $to ];
+    };
 }
 
 # Streams [ $items, $length_context, $start_index ]
+#
+# fast-check keeps the first item and recursively shrinks the others as if they
+# were another array. The recursion got replaced by a loop on the number of items
+# being kept, as each level would have to go through all the ones above it.
 sub _shrink_impl ($self, $value, $context) {
     my $length = @$value;
     return Stream->nil if $length == 0;
     $context //= { shrunk_once => !!0, length_context => undef, items_contexts => [], start_index => 0 };
     my $ctxs       = $context->{items_contexts};
     my $min_length = $self->{min_length};
+    my $items      = _items_provider($value, $ctxs);
 
-    # Reduce the size, keeping the last items
-    my $skip_first
-        = $context->{shrunk_once} && !defined $context->{length_context} && $length > $min_length + 1 ? 1 : 0;
-    my $by_length = $self->{length_arb}->shrink($length, $context->{length_context})->drop($skip_first)->map(sub ($l) {
-        my $start = $length - $l->value;
-        return [ [ map { Value->new(clone_if_needed($value->[$_]), $ctxs->[$_]) } $start .. $length - 1 ], $l->context, 0 ];
-    });
+    # Reduce the size, keeping the $num_kept first items and the last ones
+    my $by_length = sub ($num_kept) {
+        my $sub_length     = $length - $num_kept;
+        my $length_context = $num_kept ? undef : $context->{length_context};
+        my $skip_first
+            = !$num_kept && $context->{shrunk_once} && !defined $length_context && $length > $min_length + 1 ? 1 : 0;
+        return $self->{length_arb}->shrink($sub_length, $length_context)->drop($skip_first)->map(sub ($l) {
+            return [
+                [ $items->(0, $num_kept - 1), $items->($length - $l->value, $length - 1) ],
+                $num_kept ? undef : $l->context, 0,
+            ];
+        });
+    };
+    my $by_item = sub ($num_kept, $index) {
+        return $self->{arb}->shrink($value->[$index], $ctxs->[$index])->map(sub ($v) {
+            return [ [ $items->(0, $index - 1), $v, $items->($index + 1, $length - 1) ], undef, $num_kept ? 0 : $index ];
+        });
+    };
 
-    # Reduce the items: only the first one as long as the size can be reduced
-    my $by_item = Stream->lazy(sub {
-        $self->_shrink_item_by_item($value, $context, $length > $min_length ? 1 : $length);
-    });
-    return Stream->join_all($by_length, $by_item) unless $length > $min_length;
+    my $num_kept = 0;
+    my @pending  = (sub { $by_length->(0) });
+    my $enqueue_items = sub {
+        # Only the first one as long as the size can be reduced
+        my $start = $num_kept ? $num_kept : $context->{start_index};
+        my $end   = $length - $num_kept > $min_length ? $num_kept : $length - 1;
+        my $kept  = $num_kept;
+        push @pending, map { my $index = $_; sub { $by_item->($kept, $index) } } $start .. $end;
+    };
+    $enqueue_items->();
 
-    # Keep the first item, and shrink the others
-    my $by_tail = Stream->lazy(sub {
-        my $sub_context = {
-            shrunk_once    => !!0,
-            length_context => undef,
-            items_contexts => [ @$ctxs[ 1 .. max($#$ctxs, 0) ] ],
-            start_index    => 0,
-        };
-        return $self->_shrink_impl([ @$value[ 1 .. $length - 1 ] ], $sub_context)
-            ->filter(sub ($v) { $min_length <= @{ $v->[0] } + 1 })
-            ->map(sub ($v) { [ [ Value->new(clone_if_needed($value->[0]), $ctxs->[0]), @{ $v->[0] } ], undef, 0 ] });
+    my $current;
+    return Stream->new(sub {
+        while (1) {
+            if ($current) {
+                my $item = $current->();
+                return $item if defined $item;
+                $current = undef;
+            }
+            if (!@pending) {
+                return undef if $num_kept >= $length - 1 || $length - $num_kept <= $min_length;
+                ++$num_kept;
+                my $kept = $num_kept;
+                push @pending, sub { $by_length->($kept) };
+                $enqueue_items->();
+            }
+            $current = (shift @pending)->();
+        }
     });
-    return Stream->join_all($by_length, $by_item, $by_tail);
 }
 
 sub shrink ($self, $value, $context) {
