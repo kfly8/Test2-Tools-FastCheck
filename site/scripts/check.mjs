@@ -55,6 +55,15 @@ for (const page of pages.sort()) {
   }
 }
 
+// The home page shows how its example gets reduced
+await check('index.md: ShrinkingSteps', async () => {
+  const [, code] = /```perl run fails\n(.*?)```/s.exec(read('index.md'));
+  const [, steps] = /<ShrinkingSteps :steps="(.*?)"/.exec(read('index.md'));
+  const { output } = await perl(runScript, code.replace(/seed => \d+/, '$&, verbose => 1'));
+  const failures = [...output.matchAll(/^# - \[(.*)\]$/gm)].map(([, numbers]) => numbers);
+  return `[${failures}]` === steps ? undefined : `displayed: ${steps}\nactual:    [${failures}]`;
+});
+
 const examples = JSON.parse(read('examples/index.json'));
 for (const { file, fails } of examples.playground) {
   await check(`playground/${file}`, () => checkScript(read(`examples/playground/${file}`), fails));
