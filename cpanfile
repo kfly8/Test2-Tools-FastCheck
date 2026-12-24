@@ -1,5 +1,9 @@
 requires 'perl', '5.036';
 
+on 'configure' => sub {
+    requires 'Module::Build::Tiny', '0.035';
+};
+
 requires 'Test2::API', '1.302190';
 
 # Core modules, but packaged separately by some distributions
