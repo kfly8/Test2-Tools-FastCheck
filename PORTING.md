@@ -116,7 +116,7 @@ There is at most one opened issue, updated when something changes. Once closed, 
 A comparison only covers what `author/parity` and the type definitions show: read the changelog too.
 
 ```sh
-cd author/upstream && npm install
+cd author/upstream && npm ci
 npm run status             # or: npm run status 5.1.0
 gh workflow run upstream   # -f dry_run=true to only print what would be filed
 ```

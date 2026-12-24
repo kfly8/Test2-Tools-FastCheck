@@ -22,16 +22,16 @@ jobs:
         with:
           fetch-depth: 0 # the pages display when they have been updated
           persist-credentials: false
-      # The version of zeroperl. Its core modules get bundled.
+      # No cache in this job: the ones running the tests could write in it, and their dependencies are not locked.
+      # The version of Perl is the one of zeroperl. Its core modules get bundled.
       - uses: shogo82148/actions-setup-perl@v1.44.6
         with:
           perl-version: "5.42"
+          enable-modules-cache: false
       - run: cpm install -g --no-default-resolvers --resolver 02packages,02packages.details.txt,https://cpan.metacpan.org
       - uses: actions/setup-node@v7.2.0
         with:
           node-version: 24
-          cache: npm
-          cache-dependency-path: site/package-lock.json
       - run: npm ci --ignore-scripts
       - run: npm run assets
       - run: npm run check

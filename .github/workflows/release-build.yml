@@ -22,9 +22,11 @@ jobs:
       - uses: shogo82148/actions-setup-perl@v1.44.6
         with:
           perl-version: "5.42.3" # exact, to get the same archive
+          # The jobs running the tests could write in this cache, and their dependencies are not locked
+          enable-modules-cache: false
       - run: cpm install -g --no-default-resolvers --resolver 02packages,02packages.details.txt,https://cpan.metacpan.org
         working-directory: author/release
-      - run: minil dist --no-test # test.yml has done it, with several versions of Perl
+      - run: minil dist --no-test # test.yml has tested the commit, with several versions of Perl
       - run: test -f "$ARCHIVE" # the tag has to be the version of the module
       - uses: actions/attest@v4.2.2
         with:

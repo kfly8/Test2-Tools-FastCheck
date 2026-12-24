@@ -24,6 +24,7 @@ jobs:
         uses: shogo82148/actions-setup-perl@v1.44.6
         with:
           perl-version: ${{ matrix.perl }}
+          enable-modules-cache: false
       - name: Install dependencies
         run: cpm install -g --with-all
       - run: perl Build.PL
@@ -47,6 +48,7 @@ jobs:
         uses: shogo82148/actions-setup-perl@v1.44.6
         with:
           perl-version: ${{ matrix.perl }}
+          enable-modules-cache: false
       - name: Install dependencies
         run: cpm install -g --with-all --feature async
       - run: prove -lr t/async
@@ -65,6 +67,7 @@ jobs:
       - uses: shogo82148/actions-setup-perl@v1.44.6
         with:
           perl-version: "5.42.3" # exact, to get the same archive
+          enable-modules-cache: false
       - run: cpm install -g --no-default-resolvers --resolver 02packages,02packages.details.txt,https://cpan.metacpan.org
         working-directory: author/release
       - run: |
@@ -95,8 +98,8 @@ jobs:
           tar -xzf "$name.tar.gz" -C "$RUNNER_TEMP/camello"
           dirname "$(find "$RUNNER_TEMP/camello" -type f -name camello)" >> "$GITHUB_PATH"
           rm "$name.tar.gz"
-      - run: camello format --check lib t site/perl author/upstream
-      - run: camello check lib t site/perl author/upstream
+      - run: camello format --check lib t site/perl author/upstream author/lock.pl
+      - run: camello check lib t site/perl author/upstream author/lock.pl
 
   # The outputs of fast-check stored in t/parity are the ones of the pinned version
   parity:

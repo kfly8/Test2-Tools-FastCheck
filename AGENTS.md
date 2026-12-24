@@ -16,7 +16,7 @@ Read [PORTING.md](PORTING.md) before changing anything under `lib/`.
   reorder calls to `$mrng->next_int`, nor calls to `generate`.
 - Do not iterate on hashes without sorting the keys: runs have to be reproducible.
 - Only `Awaitable.pm` knows the classes of futures and promises, and their event loops. None of them can become a
-  dependency, except for `develop` in the `cpanfile`. See "Asynchronous code" in `PORTING.md`.
+  dependency, except for the feature `async` of the `cpanfile`. See "Asynchronous code" in `PORTING.md`.
 - Code, comments and documentation are in English.
 - In the examples, name the values after what they are: `$numbers` or `$words`, not `$xs`.
 
@@ -46,10 +46,10 @@ prove -l t/parity.t                              # comparison with fast-check, 1
 PARITY_ONLY="array,ip v6" prove -l t/parity.t    # only some of its cases
 prove -l t/async                                 # with each library, `cpm install -g --feature async` first
 prove -lr t                                      # everything
-camello format lib t site/perl author/upstream    # layout, checked by the CI
-camello check lib t site/perl author/upstream     # lint, checked by the CI
-cd author/parity && npm install && npm run generate    # records the fixtures again
-cd author/upstream && npm install && npm run status    # what is left to port
+camello format lib t site/perl author/upstream author/lock.pl    # layout, checked by the CI
+camello check lib t site/perl author/upstream author/lock.pl     # lint, checked by the CI
+cd author/parity && npm ci && npm run generate    # records the fixtures again
+cd author/upstream && npm ci && npm run status    # what is left to port
 ```
 
 ## Continuous integration
@@ -65,19 +65,22 @@ the modules fail otherwise.
   `cpanfile`, run `perl author/lock.pl author/release` or `perl author/lock.pl site`, with Perl 5.42 and Carton.
 - CPAN, for the tests: nothing is locked, on purpose. They have to fail when a new version of a dependency breaks the
   module, as it would for the users. These jobs can only read the repository, and publish nothing.
+- Caches: none, as any job of `main` can write in the ones restored by another job, including the release.
 
 `t/async` has its own jobs, with the feature `async` of the `cpanfile`. The other ones run without these modules.
 
 ## Release
 
-The archive is built by GitHub Actions, never on a local machine. `gh attestation` tells from which commit it comes.
+The archive is built by GitHub Actions, never on a local machine. `gh attestation` checks that it comes from the tag.
+Start the workflow once the CI has succeeded for the commit of the tag: it does not run the tests again.
 
 ```sh
 minil release                        # new version, Changes and tag. Does not upload anything.
 gh workflow run release --ref 0.01   # the tag: builds, attests, then publishes a release on GitHub
 gh release download 0.01
 gh attestation verify Test2-Tools-FastCheck-0.01.tar.gz --repo kfly8/Test2-Tools-FastCheck \
-    --signer-workflow kfly8/Test2-Tools-FastCheck/.github/workflows/release-build.yml
+    --signer-workflow kfly8/Test2-Tools-FastCheck/.github/workflows/release-build.yml \
+    --source-ref refs/tags/0.01
 cpan-upload Test2-Tools-FastCheck-0.01.tar.gz
 ```
 
