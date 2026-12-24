@@ -27,6 +27,8 @@ jobs:
       - uses: pullfrog/pullfrog@v0.1.189
         with:
           prompt: ${{ inputs.prompt }}
-          model: openai/gpt-6.1-sol
+          # A name of Pullfrog, following the latest version. The effort was ignored with the name of a version.
+          model: openai/gpt-astra
+          effort: high
           push: disabled # it only reviews
           timeout: 20m
