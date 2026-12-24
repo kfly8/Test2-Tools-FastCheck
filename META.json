@@ -84,7 +84,7 @@
       "bugtracker" : {
          "web" : "https://github.com/kfly8/Test2-Tools-FastCheck/issues"
       },
-      "homepage" : "https://github.com/kfly8/Test2-Tools-FastCheck",
+      "homepage" : "https://fastcheck.kobaken.co/",
       "repository" : {
          "type" : "git",
          "url" : "https://github.com/kfly8/Test2-Tools-FastCheck.git",

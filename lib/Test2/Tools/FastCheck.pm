@@ -150,6 +150,8 @@ Test2::Tools::FastCheck - Property-based testing for Test2, ported from fast-che
 
     done_testing;
 
+Try it in your browser, and read the guide: L<https://fastcheck.kobaken.co/>
+
 =head1 DESCRIPTION
 
 Instead of checking a few examples picked by hand, a property tells what has to be true
@@ -174,8 +176,6 @@ This is a port of L<fast-check|https://fast-check.dev/> v5.0.1, a library for Ja
 Given the same seed, both produce the same values and the same counterexamples, except for the
 L</DIFFERENCES WITH FAST-CHECK>. Its documentation is worth reading: most of it applies here,
 once C<fc.camelCase({ minLength: 1 })> is written C<< fc->snake_case(min_length => 1) >>.
-
-L<The website|https://fastcheck.kobaken.co/> has a guide, with examples to edit and run in a browser.
 
 =head1 FUNCTIONS
 
