@@ -30,6 +30,17 @@ jobs:
       - run: ./Build
       - run: ./Build test
 
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shogo82148/actions-setup-perl@v1
+        with:
+          perl-version: "5.42"
+      - run: cpm install -g --with-develop
+      - run: perltidy -b $(git ls-files '*.pm' '*.t')
+      - run: git diff --exit-code
+
   # The outputs of fast-check stored in t/parity are the ones of the pinned version
   parity:
     runs-on: ubuntu-latest

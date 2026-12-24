@@ -10,3 +10,8 @@ requires 'Time::Piece';
 on 'test' => sub {
     requires 'Test2::V0', '0.000147';
 };
+
+on 'develop' => sub {
+    # The output depends on the version: format everything again when changing it
+    requires 'Perl::Tidy', '== 20260204';
+};

@@ -1,0 +1,41 @@
+# Run: perltidy -b $(git ls-files '*.pm' '*.t')
+# The output depends on the version of Perl::Tidy: see the one required by cpanfile.
+
+--character-encoding=utf8
+--quiet
+--backup-file-extension=/               # do not keep backups
+
+# Lines and indentation
+--maximum-line-length=100
+--indent-columns=4
+--continuation-indentation=4
+--extended-continuation-indentation     # also inside of the blocks of a continued line
+--weld-nested-containers                # foo(sub { ... }) only indents once
+--no-outdent-long-lines
+--no-outdent-long-quotes
+--indent-block-comments
+--no-logical-padding                    # do not align the operands of &&, || and ?:
+
+# Line breaks
+--cuddled-else
+--no-opening-sub-brace-on-new-line
+--comma-arrow-breakpoints=1             # keep the short lists of pairs on one line
+
+# Once a list, a chain of methods, or a pair is broken, it stays as the author wrote it
+--break-at-old-method-breakpoints
+--break-at-old-comma-breakpoints
+--keep-old-breakpoints-after='=>'
+
+# Blank lines: the ones between paragraphs of code are up to the author
+--no-blanks-before-comments
+--long-block-line-count=1               # but there is always one before if, for, while...
+
+# Spaces
+--paren-tightness=2
+--square-bracket-tightness=1
+--brace-tightness=1
+--no-space-for-semicolon
+
+# Only align assignments and pairs
+--valign-exclusion-list='*'
+--valign-inclusion-list='= =>'

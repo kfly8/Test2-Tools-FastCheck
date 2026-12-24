@@ -15,12 +15,26 @@ Read [PORTING.md](PORTING.md) before changing anything under `lib/`.
 - Do not iterate on hashes without sorting the keys: runs have to be reproducible.
 - Code, comments and documentation are in English.
 
+## Layout
+
+`perltidy` decides of everything but the paragraphs: it keeps the blank lines, and only adds the
+ones before `if`, `for`, `while`... Separate by a blank line:
+
+- the checks at the start of a function (`return ... unless ...`, `fail(...) if ...`) from the rest,
+- the preparation of the variables from what makes use of them,
+- any statement spanning over several lines from its neighbours,
+- the final `return` of a function having more than a few lines.
+
+Do not put blank lines in functions of a few lines, nor around each statement. When a condition
+does not fit on the line of a pair (`key => $x ? ... : ...`), give it a name first.
+
 ## Commands
 
 ```sh
 prove -l t/parity.t                              # comparison with fast-check, 10 seconds
 PARITY_ONLY="array,ip v6" prove -l t/parity.t    # only some of its cases
 prove -l t                                       # everything
+perltidy -b $(git ls-files '*.pm' '*.t')         # layout, checked by the CI
 cd author/parity && npm install && npm run generate    # records the fixtures again
 ```
 
