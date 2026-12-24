@@ -6,6 +6,9 @@ workflows:
     '.github/workflows/lockfile.yml':
         - 'actions/checkout@v7.0.1'
         - 'github/gh-actions-lock@verify/v0.5.1'
+    '.github/workflows/pullfrog.yml':
+        - 'actions/checkout@v7.0.1'
+        - 'pullfrog/pullfrog@v0.1.189'
     '.github/workflows/release-build.yml':
         - 'actions/attest@v4.2.2'
         - 'actions/checkout@v7.0.1'
@@ -77,6 +80,11 @@ dependencies:
         commit: 'sha1-5fa07d19c267d19e29f4341f10fdf7f516375038'
         owner_id: 9919
         repo_id: 1217640442
+    'pullfrog/pullfrog@v0.1.189':
+        ref: 'v0.1.189'
+        commit: 'sha1-d4ce1ef1d8aded8c366716559453c0d967e29837'
+        owner_id: 223181266
+        repo_id: 1032749534
     'shogo82148/actions-setup-perl@v1.44.6':
         ref: 'v1.44.6'
         commit: 'sha1-5ea674d4659deeadfc66a192e90a239404c012f2'
