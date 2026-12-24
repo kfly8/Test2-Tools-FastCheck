@@ -44,7 +44,7 @@ Given the same seed, both produce the same values and the same counterexamples, 
 ["DIFFERENCES WITH FAST-CHECK"](#differences-with-fast-check). Its documentation is worth reading: most of it applies here,
 once `fc.camelCase({ minLength: 1 })` is written `fc->snake_case(min_length => 1)`.
 
-[The website](https://kfly8.github.io/Test2-Tools-FastCheck/) has a guide, with examples to edit and run in a browser.
+[The website](https://fastcheck.kobaken.co/) has a guide, with examples to edit and run in a browser.
 
 # FUNCTIONS
 

@@ -9,11 +9,10 @@ const repository = 'https://github.com/kfly8/Test2-Tools-FastCheck';
 export default defineConfig({
   title: 'Test2::Tools::FastCheck',
   description: 'Property-based testing for Perl, ported from fast-check',
-  base: '/Test2-Tools-FastCheck/',
   lang: 'en',
   cleanUrls: true,
   lastUpdated: true,
-  head: [['link', { rel: 'icon', type: 'image/svg+xml', href: '/Test2-Tools-FastCheck/icon.svg' }]],
+  head: [['link', { rel: 'icon', type: 'image/svg+xml', href: '/icon.svg' }]],
   srcExclude: ['node_modules/**'],
   markdown: { config: runnableFences },
   vite: {
