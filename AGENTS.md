@@ -20,7 +20,7 @@ Read [PORTING.md](PORTING.md) before changing anything under `lib/`.
 - Code, comments and documentation are in English.
 - In the examples, name the values after what they are: `$numbers` or `$words`, not `$xs`.
 
-## Layout
+## Layout of the Perl code
 
 [Camello](https://github.com/motemen/Camello) 0.2.5 decides of the indentation, the spaces and the
 alignment. The CI runs this very version: format everything again when changing it. The line breaks
