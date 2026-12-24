@@ -14,7 +14,7 @@ our @EXPORT_OK = qw(letrec memo chain_until);
 # why letrec should be called once, not within a run.
 sub letrec ($builder) {
     my %pool;
-    my $tie = sub ($name) { $pool{$name} //= Test2::Tools::FastCheck::Arbitrary::Lazy->new($name) };
+    my $tie  = sub ($name) { $pool{$name} //= Test2::Tools::FastCheck::Arbitrary::Lazy->new($name) };
     my $arbs = $builder->($tie);
     fail('fc->letrec expects its builder to return a hash reference') unless ref $arbs eq 'HASH';
 
@@ -92,7 +92,7 @@ sub shrink ($self, $value, $context) {
     return $Stream->nil unless ref $context eq 'HASH' && exists $context->{chain_entries};
 
     my ($entries, $first_level, $bias_factor) =
-        @$context{qw(chain_entries current_shrink_level bias_factor)};
+        @$context{ qw(chain_entries current_shrink_level bias_factor) };
 
     return $Stream->join_all(
         map {

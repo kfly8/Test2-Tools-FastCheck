@@ -55,7 +55,7 @@ my %FLOAT = (
     kind  =>
         q{a 32-bit float - you can convert any double to a 32-bit float with `unpack('f', pack('f', $double))`},
     is_valid                       => sub ($f) { $f == $f && unpack('f', pack('f', $f)) == $f },
-    max_value                      => 2**127 * (1 + (2**23 - 1) / 2**23),
+    max_value                      => 2 ** 127 * (1 + (2 ** 23 - 1) / 2 ** 23),
     to_index                       => \&float_to_index,
     from_index                     => \&index_to_float,
     build                          => sub ($min, $max) { integer(min => $min, max => $max) },
@@ -71,7 +71,7 @@ sub _any_floating ($type, $c) {
     $type->{is_valid}->($min) || fail("$label constraints.min must be $type->{kind}");
     $type->{is_valid}->($max) || fail("$label constraints.max must be $type->{kind}");
 
-    my ($to_index, $from_index) = @$type{qw(to_index from_index)};
+    my ($to_index, $from_index) = @$type{ qw(to_index from_index) };
     my $min_index = $to_index->($min) + ($c->{min_excluded} ? 1 : 0);
     my $max_index = $to_index->($max) - ($c->{max_excluded} ? 1 : 0);
     fail("$label constraints.min must be smaller or equal to constraints.max")
@@ -103,8 +103,8 @@ sub _any_floating ($type, $c) {
 # Avoid ranges mostly made of integers when they have to be rejected
 sub _refine_constraints_for_floating_only ($type, $c) {
     my ($max_value, $max_non_integer_value, $only_integers_after) =
-        @$type{qw(max_value max_non_integer_value only_integers_after_this_value)};
-    my ($min_excluded, $max_excluded) = map { !!$_ } @$c{qw(min_excluded max_excluded)};
+        @$type{ qw(max_value max_non_integer_value only_integers_after_this_value) };
+    my ($min_excluded, $max_excluded) = map { !!$_ } @$c{ qw(min_excluded max_excluded) };
     my $default_bound = $c->{no_default_infinity} ? $max_value : INFINITY;
     my ($min, $max) = ($c->{min} // -$default_bound, $c->{max} // $default_bound);
 
@@ -112,8 +112,8 @@ sub _refine_constraints_for_floating_only ($type, $c) {
         $min_excluded
         ? (
             $min < -$max_non_integer_value
-            ? -$only_integers_after
-            : max($min, -$max_non_integer_value)
+                ? -$only_integers_after
+                : max($min, -$max_non_integer_value)
         )
         : $min == -INFINITY ? max($min, -$only_integers_after)
         : max($min, -$max_non_integer_value);
@@ -136,12 +136,12 @@ sub _refine_constraints_for_floating_only ($type, $c) {
 sub _floating ($type, @args) {
     my $c = parse_options(
         $type->{label},
-        [qw(min max min_excluded max_excluded no_default_infinity no_nan no_integer)],
+        [ qw(min max min_excluded max_excluded no_default_infinity no_nan no_integer) ],
         \@args
     );
 
     # Not for the ones already being numbers: -0.0 + 0 is 0
-    $_ = $_ + 0 for grep { defined && !is_number($_) } @$c{qw(min max)};
+    $_ = $_ + 0 for grep { defined && !is_number($_) } @$c{ qw(min max) };
     return _any_floating($type, $c) unless $c->{no_integer};
 
     my $only_integers_after = $type->{only_integers_after_this_value};
@@ -160,13 +160,12 @@ sub _floating ($type, @args) {
                 : $value == -INFINITY ? -$only_integers_after
                 : $value;
         },
-        )
-        ->filter(sub ($value) {
-            !is_integer($value);
-        });
+    )
+        ->filter(sub ($value) { !is_integer($value) });
 }
 
 sub double (@args) { _floating(\%DOUBLE, @args) }
+
 sub float (@args) { _floating(\%FLOAT, @args) }
 
 1;

@@ -66,7 +66,7 @@ sub statistics (@args) {
 }
 
 sub log_statistics ($statistics, $logger = sub ($line) { say $line }) {
-    my ($counts, $num_values) = @$statistics{qw(counts num_values)};
+    my ($counts, $num_values) = @$statistics{ qw(counts num_values) };
     my @lines = map { [ $_, sprintf '%.2f%%', $counts->{$_} * 100 / $num_values ] }
         sort { $counts->{$b} <=> $counts->{$a} || $a cmp $b } keys %$counts;
     my ($longest_name, $longest_percent) = (0, 0);
@@ -79,9 +79,9 @@ sub log_statistics ($statistics, $logger = sub ($line) { say $line }) {
     for my $line (@lines) {
         my ($name, $percent) = @$line;
         $logger->($name
-                . '.' x ($longest_name - length $name) . '..'
-                . '.' x ($longest_percent - length $percent)
-                . $percent);
+            . '.' x ($longest_name - length $name) . '..'
+            . '.' x ($longest_percent - length $percent)
+            . $percent);
     }
 
     return;

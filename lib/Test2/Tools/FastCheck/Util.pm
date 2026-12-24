@@ -22,7 +22,7 @@ die "Test2::Tools::FastCheck requires a perl built with 64-bit integers\n"
 
 use constant {
     MAX_SAFE_INTEGER => 9007199254740991,
-    INFINITY         => 9**9**9,
+    INFINITY         => 9 ** 9 ** 9,
     NEG_ZERO         => unpack('d>', "\x80" . "\0" x 7),
 };
 
@@ -37,6 +37,7 @@ sub is_string ($v) {
 }
 
 sub is_big_int ($v) { blessed($v) && $v->isa('Math::BigInt') && !$v->isa('Math::BigFloat') }
+
 sub is_nan ($v) { is_number($v) && $v != $v }
 
 sub is_neg_zero ($v) { is_number($v) && $v == 0 && unpack('Q', pack('d', $v)) != 0 }
@@ -73,7 +74,7 @@ sub to_int32 ($n) {
 
     my $u = int($n);
     $u -= int($u / 4294967296) * 4294967296 if abs($u) >= 9.2e18;
-    $u = int($u) & 0xffffffff;
+    $u  = int($u) & 0xffffffff;
 
     return $u >= 0x80000000 ? $u - 4294967296 : $u;
 }
@@ -89,6 +90,7 @@ sub floor_log2 ($v) {
 }
 
 sub min ($x, $y) { $x < $y ? $x : $y }
+
 sub max ($x, $y) { $x > $y ? $x : $y }
 
 # Reports the misuse at the first line of code outside of this library
@@ -130,7 +132,8 @@ sub parse_options ($label, $allowed, $args, $keep_undef = undef) {
 # Unmappers throw whenever they receive a value which cannot have been produced
 # by the corresponding mapper. The prototype forces the scalar context, otherwise
 # a match with captures would be received as a list.
-sub assert_unmappable : prototype($) ($condition) {
+sub assert_unmappable : prototype($) {
+    my ($condition) = @_;    # not a signature: Camello 0.2.5 does not parse both together
     die "unmappable value\n" unless $condition;
     return;
 }

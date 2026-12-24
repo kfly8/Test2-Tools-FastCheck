@@ -89,7 +89,6 @@ sub _qualified_parameters ($label, @args) {
 # ---------------------------------------------------------------------------
 
 package Test2::Tools::FastCheck::Runner::Execution {
-
     sub new ($class, $verbosity, $max_skips) {
         my $root = [];
 
@@ -116,8 +115,8 @@ package Test2::Tools::FastCheck::Runner::Execution {
     sub fail ($self, $value, $id, $failure) {
         $self->{current_trees} = $self->_append(failure => $value)->{children}
             if $self->{verbosity} >= 1;
-        $self->{path} = defined $self->{path} ? "$self->{path}:$id" : $id;
-        @$self{qw(value failure)} = ($value, $failure);
+        $self->{path}               = defined $self->{path} ? "$self->{path}:$id" : $id;
+        @$self{ qw(value failure) } = ($value, $failure);
         return;
     }
 
@@ -162,12 +161,12 @@ package Test2::Tools::FastCheck::Runner::Execution {
     }
 
     sub to_run_details ($self, $params) {
-        my $has_failed = defined $self->{path};
+        my $has_failed           = defined $self->{path};
         my $has_skipped_too_many =
             $self->{interrupted} && $self->{num_skips} > $self->{max_skips};
 
-        my @path     = $has_failed ? split(/:/, $self->{path}) : ();
-        my $num_runs = $has_failed ? $path[0] + 1 - $self->{num_skips} : $self->{num_successes};
+        my @path                = $has_failed ? split(/:/, $self->{path}) : ();
+        my $num_runs            = $has_failed ? $path[0] + 1 - $self->{num_skips} : $self->{num_successes};
         my $counterexample_path = $has_failed ? merge_paths($params->{path}, $self->{path}) : undef;
 
         return {
@@ -215,9 +214,7 @@ sub _path_walk ($path, $producers, $shrink) {
     my @segments = split /:/, $path, -1;
     /\A[0-9]+\z/ || fail("Unable to replay, got invalid path=$path") for @segments;
 
-    my $values = $producers->drop(shift @segments)->map(sub ($producer) {
-        $producer->();
-    });
+    my $values = $producers->drop(shift @segments)->map(sub ($producer) { $producer->() });
 
     for my $segment (@segments) {
         my $value_to_shrink = $values->next // fail("Unable to replay, got wrong path=$path");
@@ -233,9 +230,7 @@ sub _execute ($property, $generate, $run, $params) {
     my $values = _lazy_toss($generate, $params);
 
     $values = $path eq ''
-        ? $values->map(sub ($producer) {
-            $producer->();
-        })
+        ? $values->map(sub ($producer) { $producer->() })
         : _path_walk($path, $values, $shrink);
 
     my $max_runs  = $path =~ /:/ ? INFINITY : $params->{num_runs};
@@ -247,8 +242,7 @@ sub _execute ($property, $generate, $run, $params) {
     my $is_shrinking = !!0;
     my $index        = -1;
 
-    until ($execution->{interrupted} || !$is_shrinking && $execution->{num_successes} >= $max_runs)
-    {
+    until ($execution->{interrupted} || !$is_shrinking && $execution->{num_successes} >= $max_runs) {
         my $value = $values->next // last;
         ++$index;
 

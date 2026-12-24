@@ -30,7 +30,7 @@ sub _to_epoch ($label, $bound) {
 }
 
 sub date (@args) {
-    my $c   = parse_options('fc->date', [qw(min max)], \@args);
+    my $c   = parse_options('fc->date', [ qw(min max) ], \@args);
     my $min = defined $c->{min} ? _to_epoch('min', $c->{min}) : DEFAULT_MIN;
     my $max = defined $c->{max} ? _to_epoch('max', $c->{max}) : DEFAULT_MAX;
     fail('fc->date max must be greater or equal to min') if $min > $max;

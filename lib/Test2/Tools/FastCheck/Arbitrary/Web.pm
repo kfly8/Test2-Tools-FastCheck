@@ -42,8 +42,8 @@ sub _percent_decode ($value) {
     assert_unmappable(is_string($value) && $value =~ /\A(?:%[0-9A-Fa-f]{2})+\z/);
     my $decoded = $value =~ s/%([0-9A-Fa-f]{2})/chr hex $1/ger;
     assert_unmappable(utf8::decode($decoded)
-            && length $decoded == 1
-            && _percent_encode($decoded) eq $value);
+        && length $decoded == 1
+        && _percent_encode($decoded) eq $value);
 
     return $decoded;
 }
@@ -89,17 +89,15 @@ sub _subdomain_label ($size) {
             return [ $value, undef ] if length $value == 1;
             return [ substr($value, 0, 1), [ substr($value, 1, -1), substr($value, -1) ] ];
         },
-        )
-        ->filter(sub ($label) {
-            length $label <= 63 && $label !~ /\Axn--/;
-        });
+    )
+        ->filter(sub ($label) { length $label <= 63 && $label !~ /\Axn--/ });
 }
 
 sub domain (@args) {
     my $c              = parse_options('fc->domain', ['size'], \@args);
     my $size           = resolve_size($c->{size});
     my $size_minus_one = relative_size_to_size('-1', $size);
-    my $suffix =
+    my $suffix         =
         string(unit => _lower_alpha(), min_length => 2, max_length => 63, size => $size_minus_one);
     my $labels =
         array(_subdomain_label($size), size => $size_minus_one, min_length => 1, max_length => 127);
@@ -309,7 +307,7 @@ sub ip_v6 () {
 sub web_authority (@args) {
     my $c = parse_options(
         'fc->web_authority',
-        [qw(size with_user_info with_port with_ip_v4 with_ip_v6 with_ip_v4_extended)],
+        [ qw(size with_user_info with_port with_ip_v4 with_ip_v6 with_ip_v4_extended) ],
         \@args
     );
 
@@ -319,14 +317,14 @@ sub web_authority (@args) {
         domain(@size),
         $c->{with_ip_v4} ? ip_v4() : (),
         $c->{with_ip_v6}
-        ? ip_v6()->map(
-            sub ($s) { "[$s]" },
-            sub ($value) {
-                assert_unmappable(is_string($value) && $value =~ /\A\[(.*)\]\z/s);
-                $1;
-            },
+            ? ip_v6()->map(
+                sub ($s) { "[$s]" },
+                sub ($value) {
+                    assert_unmappable(is_string($value) && $value =~ /\A\[(.*)\]\z/s);
+                    $1;
+                },
             )
-        : (),
+            : (),
         $c->{with_ip_v4_extended} ? ip_v4_extended() : (),
     );
 
@@ -403,7 +401,7 @@ sub web_path (@args) {
 sub web_url (@args) {
     my $c = parse_options(
         'fc->web_url',
-        [qw(size valid_schemes authority_settings with_query_parameters with_fragments)],
+        [ qw(size valid_schemes authority_settings with_query_parameters with_fragments) ],
         \@args
     );
 
@@ -418,8 +416,8 @@ sub web_url (@args) {
         web_authority(\%authority),
         web_path(size => $size),
         $c->{with_query_parameters}
-        ? option(web_query_parameters(size => $size))
-        : constant(undef),
+            ? option(web_query_parameters(size => $size))
+            : constant(undef),
         $c->{with_fragments} ? option(web_fragments(size => $size)) : constant(undef),
     )->map(
         sub ($data) {
@@ -432,8 +430,8 @@ sub web_url (@args) {
         sub ($value) {
             state $allowed = qr{[A-Za-z0-9\-._~!\$&'()*+,;=:\@/?%]*};
             assert_unmappable(is_string($value)
-                    && $value =~
-                    m{\A([A-Za-z][A-Za-z0-9+.-]*)://([^/?#]*)([^?#]*)(?:\?($allowed))?(?:#($allowed))?\z}
+                && $value =~
+                m{\A([A-Za-z][A-Za-z0-9+.-]*)://([^/?#]*)([^?#]*)(?:\?($allowed))?(?:#($allowed))?\z}
             );
 
             return [ $1, $2, $3, $4, $5 ];

@@ -18,7 +18,9 @@ sub new ($class, $code, %behaviours) {
 }
 
 sub FC_CLONE ($self) { $behaviours_of{$self}{clone}->() }
+
 sub FC_TO_STRING ($self) { $behaviours_of{$self}{to_string}->() }
+
 sub _behaviour ($self, $name) { $behaviours_of{$self}{$name} }
 
 # Function received by the properties based on fc->gen

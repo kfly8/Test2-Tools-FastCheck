@@ -30,7 +30,7 @@ subtest 'outcome of the predicate' => sub {
     for my $name (sort keys %outcomes) {
         my ($value, $failed) = @{ $outcomes{$name} };
         is fc->check(fc->property(fc->nat, sub ($n) { $value }))->{failed}, $failed,
-            "returns $name";
+           "returns $name";
     }
 
     is fc->check(fc->property(fc->nat, sub ($n) { return }))->{failed}, 0, 'returns nothing';
@@ -96,24 +96,24 @@ subtest 'report' => sub {
     };
 
     like $verbose, qr/^Execution summary:\n(?:[v!] \[\d\]\n)*x \[2\]\n(?:\. [v!] \[\d\]\n)*\z/m,
-        'verbose => 2';
+         'verbose => 2';
     unlike $verbose, qr/Hint/, 'no more hints';
     like dies { fc->assert($lt50, seed => 9, verbose => 1) },
-        qr/^Encountered failures were:\n- \[\d+\]\n(?:- \[\d+\]\n)*- \[50\]\n/m, 'verbose => 1';
+         qr/^Encountered failures were:\n- \[\d+\]\n(?:- \[\d+\]\n)*- \[50\]\n/m, 'verbose => 1';
 
     like dies {
         fc->assert(fc->property(fc->nat, sub ($n) { fc->pre(0) }), seed => 4)
     },
-        qr/\AFailed to run property, too many pre-condition failures encountered\n\{ seed => 4 \}\n\nRan 0 time\(s\)\nSkipped 10001 time\(s\)\n\nHint \(1\)/,
-        'too many skips';
+         qr/\AFailed to run property, too many pre-condition failures encountered\n\{ seed => 4 \}\n\nRan 0 time\(s\)\nSkipped 10001 time\(s\)\n\nHint \(1\)/,
+         'too many skips';
 
     my $broken = sub ($index, $store) {
         +{ before_all => sub { die "no database\n" } };
     };
 
     like dies { fc->assert($lt50, plugins => [$broken]) },
-        qr/\AProperty could not start because plugin setup failed\nGot error: no database\n/,
-        'failing plugin';
+         qr/\AProperty could not start because plugin setup failed\nGot error: no database\n/,
+         'failing plugin';
 
     my $quiet = dies {
         fc->assert(
@@ -125,7 +125,7 @@ subtest 'report' => sub {
 
     unlike $quiet, qr/Got error/, 'no_error_in_report';
     ok lives { fc->assert($lt50, no_default_plugins => 1) },
-        'nothing gets reported without the default reporter';
+          'nothing gets reported without the default reporter';
 };
 
 subtest 'replay' => sub {
@@ -137,7 +137,7 @@ subtest 'replay' => sub {
     is $again->{num_runs}, 1, 'only one run';
     is [ fc->sample(fc->nat, @params, num_runs => 1) ], [50], 'sample';
     like dies { fc->assert($lt50, seed => 1, path => 'a:b') },
-        qr/^Unable to replay, got invalid path=a:b at t\/runner\.t line \d+/, 'invalid path';
+         qr/^Unable to replay, got invalid path=a:b at t\/runner\.t line \d+/, 'invalid path';
     like dies {
         fc->assert(fc->property(fc->constant(1), sub ($n) { 1 }), seed => 1, path => '0:0:0')
     }, qr/Unable to replay, got wrong path=0:0:0/, 'wrong path';
@@ -146,7 +146,7 @@ subtest 'replay' => sub {
 subtest 'seed' => sub {
     my %seeds = map { fc->check($lt50)->{seed} => 1 } 1 .. 20;
     is scalar keys %seeds, 20, 'a new one for each run';
-    ok !(grep { $_ != int $_ || abs $_ > 2**31 } keys %seeds), 'signed 32-bit integers';
+    ok !(grep { $_ != int $_ || abs $_ > 2 ** 31 } keys %seeds), 'signed 32-bit integers';
     srand 42;
 
     my $expected = rand;
@@ -163,7 +163,7 @@ subtest 'custom random generator' => sub {
     };
 
     is [ fc->sample(fc->nat, seed => 4, random_type => $random_type) ],
-        [ fc->sample(fc->nat, seed => 5) ], 'used to produce the values';
+       [ fc->sample(fc->nat, seed => 5) ], 'used to produce the values';
     is \@seeds, [4], 'received the seed';
 };
 
@@ -180,7 +180,7 @@ subtest 'global configuration' => sub {
 subtest 'sample and statistics' => sub {
     is scalar(my @values = fc->sample(fc->nat, 12)), 12, 'shorthand for num_runs';
     is [ fc->sample(fc->nat, seed => 1, num_runs => 4) ],
-        [ (fc->sample(fc->nat, seed => 1, num_runs => 9))[ 0 .. 3 ] ], 'same beginning';
+       [ (fc->sample(fc->nat, seed => 1, num_runs => 9))[ 0 .. 3 ] ], 'same beginning';
 
     my $num_calls = 0;
     my $property  = fc->property(fc->nat, sub ($n) { ++$num_calls });
@@ -205,16 +205,16 @@ subtest 'invalid usages' => sub {
     }, qr/^fc->assert expects to receive a property.* at t\/runner\.t line/, 'assert';
 
     like dies { fc->property(fc->nat) },
-        qr/^fc->property expects its last parameter to be a code reference/, 'no predicate';
+         qr/^fc->property expects its last parameter to be a code reference/, 'no predicate';
     like dies {
         fc->property(3, sub { 1 })
     }, qr/^fc->property expects to receive only arbitraries/, 'not an arbitrary';
 
     like dies { fc->assert($lt50, num_run => 3) },
-        qr/^fc->assert received an unknown constraint 'num_run'/, 'typo';
+         qr/^fc->assert received an unknown constraint 'num_run'/, 'typo';
     like dies { fc->assert($lt50, seed => 'abc') }, qr/seed to be a number/, 'seed';
     like dies { fc->sample('nat') },
-        qr/^fc->sample expects to receive an arbitrary or a property/, 'sample';
+         qr/^fc->sample expects to receive an arbitrary or a property/, 'sample';
     like dies { fc->statistics(fc->nat) }, qr/^fc->statistics expects a function/, 'statistics';
 };
 

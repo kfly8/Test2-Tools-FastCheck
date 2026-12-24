@@ -13,12 +13,12 @@ our @EXPORT = qw(parity_scenarios);
 my %STATUS = (success => 0, skipped => -1, failure => 1);
 
 sub _text ($value) { shorten(canon($value)) }
-sub _tree ($trees)
-{ [ map { [ $STATUS{ $_->{status} }, _text($_->{value}), _tree($_->{children}) ] } @$trees ] }
+
+sub _tree ($trees) { [ map { [ $STATUS{ $_->{status} }, _text($_->{value}), _tree($_->{children}) ] } @$trees ] }
 
 sub _summary ($d) {
     return [
-        @$d{qw(failed interrupted num_runs num_skips num_shrinks seed counterexample_path)},
+        @$d{ qw(failed interrupted num_runs num_skips num_shrinks seed counterexample_path) },
         defined $d->{counterexample} ? _text($d->{counterexample}) : undef,
         [ map { _text($_) } @{ $d->{failures} } ],
         _tree($d->{execution_summary}),
@@ -26,11 +26,14 @@ sub _summary ($d) {
 }
 
 sub _is_small ($x, $y) { $x + $y < 1000 }
+
 sub _small_pairs () { fc->property(fc->nat, fc->nat, \&_is_small) }
 
 package ParityScenarios::Push {
     sub new ($class, $value) { bless { value => $value }, $class }
+
     sub check ($self, $model) { @$model < 6 }
+
     sub to_string ($self) { "push($self->{value})" }
 
     sub run ($self, $model, $real) {
@@ -42,8 +45,11 @@ package ParityScenarios::Push {
 
 package ParityScenarios::Pop {
     sub new ($class) { bless {}, $class }
+
     sub check ($self, $model) { @$model > 0 }
+
     sub to_string ($self) { 'pop' }
+
     sub run ($self, $model, $real) { die "mismatch\n" if pop(@$model) != pop(@$real) }
 }
 
@@ -51,9 +57,7 @@ sub _run_commands ($constraints, %params) {
     my $printed;
 
     my @command_arbs = (
-        fc->nat(99)->map(sub ($n) {
-            ParityScenarios::Push->new($n);
-        }),
+        fc->nat(99)->map(sub ($n) { ParityScenarios::Push->new($n) }),
         fc->constant(ParityScenarios::Pop->new)
     );
 
@@ -76,7 +80,7 @@ sub _run_commands ($constraints, %params) {
     );
 
     my ($replay_path) = "@{ $d->{counterexample} // [] }" =~ /replay_path=>"(.*)"/;
-    return [ @$d{qw(failed num_runs num_shrinks counterexample_path)}, $printed, $replay_path ];
+    return [ @$d{ qw(failed num_runs num_shrinks counterexample_path) }, $printed, $replay_path ];
 }
 
 sub parity_scenarios () {
@@ -108,7 +112,8 @@ sub parity_scenarios () {
         too_many_skips => sub {
             my $property = fc->property(fc->nat, sub ($n) { fc->pre(0) });
             return _summary(
-                fc->check($property, seed => 5, num_runs => 3, max_skips_per_run => 2));
+                fc->check($property, seed => 5, num_runs => 3, max_skips_per_run => 2)
+            );
         },
         end_on_failure =>
             sub { _summary(fc->check(_small_pairs, seed => 7, end_on_failure => 1)) },
@@ -135,31 +140,28 @@ sub parity_scenarios () {
 
             return [
                 map { _summary($_) } fc->check(_small_pairs, @params, verbose => 2),
-                fc->check(_small_pairs, @params, path => '3'),
-                fc->check(
-                    fc->property(fc->nat, fc->nat, sub (@) { 1 }),
-                    @params,
-                    num_runs => 6,
-                    verbose  => 2
-                ),
+                    fc->check(_small_pairs, @params, path => '3'),
+                    fc->check(
+                        fc->property(fc->nat, fc->nat, sub (@) { 1 }),
+                        @params,
+                        num_runs => 6,
+                        verbose  => 2
+                    ),
             ];
         },
         examples_unmappers => sub {
             my $property = fc->property(
                 fc->nat,
-                fc->nat->map(sub ($v) {
-                    "$v";
-                }),
+                fc->nat->map(sub ($v) { "$v" }),
                 fc->nat->map(sub ($v) { "$v" }, sub ($v) { $v + 0 }),
-                fc->nat->filter(sub ($v) {
-                    $v % 2 == 0;
-                }),
+                fc->nat->filter(sub ($v) { $v % 2 == 0 }),
                 sub ($x, $y, $z, $t) { $x + $y + $z + $t < 30 },
             );
 
             my @examples = ([ 1, '2', '3', 4 ], [ 5, '6', '7', 8 ], [ 9, '10', '11', 12 ]);
             return _summary(
-                fc->check($property, seed => 42, verbose => 2, examples => \@examples));
+                fc->check($property, seed => 42, verbose => 2, examples => \@examples)
+            );
         },
         seeds => sub {
             my %out;
@@ -174,8 +176,7 @@ sub parity_scenarios () {
                 '-4294967296',
                 '1e+300',
                 '12345.678'
-                )
-            {
+            ) {
                 my $used;
                 my $spy = sub ($index, $store) {
                     return { on_all_runs_complete => sub ($d) { $used = $d->{seed} } };
@@ -272,7 +273,7 @@ sub parity_scenarios () {
             my @lines;
             fc->log_statistics($s, sub ($line) { push @lines, $line });
 
-            return [ @$s{qw(counts num_values)}, \@lines ];
+            return [ @$s{ qw(counts num_values) }, \@lines ];
         },
         sample_property => sub {
             my $property = fc->property(
@@ -291,12 +292,12 @@ sub parity_scenarios () {
             for my $size (qw(xsmall small medium large)) {
                 fc->configure_global(base_size => $size);
                 $out{$size} = [ map { _text($_) }
-                        fc->sample(fc->array(fc->nat(9)), seed => 9, num_runs => 5) ];
+                    fc->sample(fc->array(fc->nat(9)), seed => 9, num_runs => 5) ];
             }
 
             fc->configure_global(default_size_to_max_when_max_specified => 1);
             $out{max} = [ map { _text($_) }
-                    fc->sample(fc->array(fc->nat(9), max_length => 50), seed => 9, num_runs => 5) ];
+                fc->sample(fc->array(fc->nat(9), max_length => 50), seed => 9, num_runs => 5) ];
             fc->reset_configure_global;
 
             return \%out;

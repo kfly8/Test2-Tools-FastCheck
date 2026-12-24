@@ -30,15 +30,13 @@ sub _initial_pool ($keys, $constraints) {
 
     return tuple(map { array(constant($_), $constraints->{$_} // {}) } @$keys)
         ->map(sub ($values) { [ map { @$_ } @$values ] })
-        ->filter(sub ($names) {
-            @$names > 0;
-        });
+        ->filter(sub ($names) { @$names > 0 });
 }
 
 # $relations: [ [ $type => [ [ $field => { arity, type, strategy, forward_relationship } ], ... ] ], ... ]
 sub _qualify_relations ($relations) {
     return [ map { [ $_->[0], [ ordered_pairs('fc->entity_graph', $_->[1]) ] ] }
-            ordered_pairs('fc->entity_graph', $relations) ];
+        ordered_pairs('fc->entity_graph', $relations) ];
 }
 
 sub _assert_acceptable_relations ($relations, $known_types) {
@@ -50,8 +48,8 @@ sub _assert_acceptable_relations ($relations, $known_types) {
 
         for my $field (@$fields) {
             my ($field_name, $relation) = @$field;
-            my $arity    = $relation->{arity} // '';
-            my $type     = $relation->{type} // '';
+            my $arity    = $relation->{arity}    // '';
+            my $type     = $relation->{type}     // '';
             my $strategy = $relation->{strategy} // 'any';
             fail("fc->entity_graph: unknown arity '$arity' for $name.$field_name")
                 unless $arity =~ /\A(?:0-1|1|many|inverse)\z/;
@@ -119,14 +117,14 @@ sub _link_index_arbitrary (
     $current_index_if_same_type,
     $count_in_target_type,
     $depth_identifier
-    )
-{
+) {
     my $strategy = $relation->{strategy} // 'any';
 
     my $link_arb =
         $strategy eq 'exclusive' ? constant($count_in_target_type)
         : $strategy eq 'successor' ? no_bias(
-            integer(min => ($current_index_if_same_type // -1) + 1, max => $count_in_target_type))
+            integer(min => ($current_index_if_same_type // -1) + 1, max => $count_in_target_type)
+        )
         : no_bias(integer(min => 0, max => $count_in_target_type));
 
     return $link_arb if $relation->{arity} eq '1';
@@ -138,7 +136,7 @@ sub _link_index_arbitrary (
         $link_arb,
         depth_identifier => $depth_identifier,
         selector         => sub ($v) { $v == $count_in_target_type ? $v + ++$random_unicity : $v },
-        )
+    )
         ->map(sub ($values) {
             my $offset = 0;
             return [ map { $_ == $count_in_target_type ? $_ + $offset++ : $_ } @$values ];
@@ -172,21 +170,19 @@ sub _next_state ($state, $offset, $relations_of, $inversed_relations, $link_cont
 
         for my $link (
             !defined $link_or_links ? ()
-            : ref $link_or_links ? @$link_or_links
-            : $link_or_links
-            )
-        {
+                : ref $link_or_links ? @$link_or_links
+                : $link_or_links
+        ) {
             my $index_in_type = $link;
 
             if ($link >= $sentinel) {
                 $index_in_type = @{ $produced_links{$target_type} };
 
-                push @to_be_produced,
-                    {
-                        type          => $target_type,
-                        index_in_type => $index_in_type,
-                        depth         => $current->{depth} + 1
-                    };
+                push @to_be_produced, {
+                    type          => $target_type,
+                    index_in_type => $index_in_type,
+                    depth         => $current->{depth} + 1
+                };
 
                 push @{ $produced_links{$target_type} }, _empty_links($relations_of, $target_type);
             }
@@ -233,13 +229,12 @@ sub _entity_step ($relations_of, $inversed_relations, $state, $offset) {
 
         my $count = @{ $state->{produced_links}{ $relation->{type} } };
 
-        push @arbs,
-            _link_index_arbitrary(
-                $relation,
-                $relation->{type} eq $entity->{type} ? $entity->{index_in_type} : undef,
-                $count,
-                $depth_identifier
-            );
+        push @arbs, _link_index_arbitrary(
+            $relation,
+            $relation->{type} eq $entity->{type} ? $entity->{index_in_type} : undef,
+            $count,
+            $depth_identifier
+        );
 
         push @link_contexts, [ $name, $relation, $count ];
     }
@@ -265,7 +260,7 @@ sub _on_the_fly_links ($types, $relations, $inversed_relations, $default_entitie
 
     for my $type (@$default_entities) {
         push @to_be_produced,
-            { type => $type, index_in_type => scalar @{ $links{$type} }, depth => 0 };
+             { type => $type, index_in_type => scalar @{ $links{$type} }, depth => 0 };
         push @{ $links{$type} }, _empty_links(\%relations_of, $type);
     }
 
@@ -282,10 +277,8 @@ sub _on_the_fly_links ($types, $relations, $inversed_relations, $default_entitie
 
             return undef;
         }
-        )
-        ->map(sub ($state) {
-            $state->{produced_links};
-        });
+    )
+        ->map(sub ($state) { $state->{produced_links} });
 }
 
 # Entities may reference each others: graphs with cycles are not released by perl
@@ -340,7 +333,7 @@ sub _entities_arbitrary ($entity_arb, $count, $unicity_selector) {
 sub entity_graph ($arbitraries, $relations, @args) {
     my $c = parse_options(
         'fc->entity_graph',
-        [qw(initial_pool_constraints unicity_constraints)],
+        [ qw(initial_pool_constraints unicity_constraints) ],
         \@args
     );
 
@@ -356,17 +349,15 @@ sub entity_graph ($arbitraries, $relations, @args) {
     return _initial_pool(\@types, $c->{initial_pool_constraints} // {})
         ->chain(sub ($default_entities) {
             _on_the_fly_links(\@types, $qualified_relations, $inversed_relations, $default_entities)
-            ->chain(sub ($produced_links) {
-                my @model = map {
-                    my $count = @{ $produced_links->{$_} };
-                    $_ => _entities_arbitrary($entity_arb{$_}, $count, $unicity->{$_});
-                } @types;
+                ->chain(sub ($produced_links) {
+                    my @model = map {
+                        my $count = @{ $produced_links->{$_} };
+                        $_ => _entities_arbitrary($entity_arb{$_}, $count, $unicity->{$_});
+                    } @types;
 
-                return record(\@model)
-                ->map(sub ($unlinked) {
-                    _link_entities(\@types, $unlinked, $produced_links);
+                    return record(\@model)
+                        ->map(sub ($unlinked) { _link_entities(\@types, $unlinked, $produced_links) });
                 });
-            });
         });
 }
 

@@ -42,7 +42,7 @@ sub _words_unmapper ($word_arb, $value) {
 }
 
 sub lorem (@args) {
-    my $c = parse_options('fc->lorem', [qw(max_count mode size)], \@args);
+    my $c = parse_options('fc->lorem', [ qw(max_count mode size) ], \@args);
     my ($max_count, $mode) = ($c->{max_count}, $c->{mode} // 'words');
     fail('fc->lorem has to produce at least one word or sentence')
         if defined $max_count && $max_count < 1;
@@ -68,7 +68,7 @@ sub lorem (@args) {
         sub ($words) { ucfirst(join(' ', @$words) =~ s/,\z//r) . '.' },
         sub ($value) {
             assert_unmappable(is_string($value) && $value =~ /\A[^a-z].*[^,]\.\z/s
-                    || $value =~ /\A[^a-z,]\.\z/);
+                || $value =~ /\A[^a-z,]\.\z/);
             my @words = split / /, lcfirst(substr $value, 0, -1), -1;
 
             # The comma can only have been dropped from the last word

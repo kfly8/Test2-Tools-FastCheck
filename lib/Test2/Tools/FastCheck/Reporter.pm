@@ -20,7 +20,7 @@ sub _format_execution_summary (@trees) {
     while (my $entry = pop @stack) {
         my ($depth, $tree) = @$entry;
         push @lines,
-            '. ' x ($depth - 1) . "$STATUS_ICON{ $tree->{status} } " . stringify($tree->{value});
+             '. ' x ($depth - 1) . "$STATUS_ICON{ $tree->{status} } " . stringify($tree->{value});
         push @stack, map { [ $depth + 1, $_ ] } reverse @{ $tree->{children} };
     }
 
@@ -42,12 +42,12 @@ sub build_error_message ($details, $message, @hints) {
     push @hints, 'Increase the verbosity level to see more details about the run' if $verbose < 2;
 
     return join "\n\n", $message,
-        (
-            $verbose >= 2 ? _format_execution_summary(@{ $details->{execution_summary} })
-            : $verbose == 1 ? _format_failures(@{ $details->{failures} })
-            : ()
-        ),
-        (@hints ? _format_hints(@hints) : ());
+         (
+             $verbose >= 2 ? _format_execution_summary(@{ $details->{execution_summary} })
+                 : $verbose == 1 ? _format_failures(@{ $details->{failures} })
+                 : ()
+         ),
+         (@hints ? _format_hints(@hints) : ());
 }
 
 sub _format_error ($error) {
@@ -70,8 +70,7 @@ sub default_report_message ($details, %options) {
         || !defined $details->{error_instance} ? '' : _format_error($details->{error_instance});
 
     if (defined $details->{counterexample_path}) {
-        return build_error_message(
-            $details,
+        return build_error_message($details,
             <<~MESSAGE . "Shrunk $details->{num_shrinks} time(s)$error");
             Property failed after $details->{num_runs} tests
             { seed => $details->{seed}, path => "$details->{counterexample_path}", end_on_failure => 1 }
@@ -119,7 +118,9 @@ sub new ($class, $message, $details) {
 }
 
 sub message ($self) { $self->{message} }
+
 sub run_details ($self) { $self->{run_details} }
+
 sub cause ($self) { $self->{run_details}{error_instance} }
 
 1;

@@ -35,7 +35,8 @@ sub new ($class, $arb, $predicate) { bless { arb => $arb, predicate => $predicat
 
 sub generate ($self, $mrng, $run_id = undef) {
     return no_undef_as_context(
-        $self->{arb}->generate($mrng, defined $run_id ? run_id_to_frequency($run_id) : undef));
+        $self->{arb}->generate($mrng, defined $run_id ? run_id_to_frequency($run_id) : undef)
+    );
 }
 
 sub shrink ($self, $value) {

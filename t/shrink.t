@@ -8,7 +8,7 @@ use Test2::Tools::FastCheck::Value;
 
 # Counterpart of test/{ComplexShrink,NoStackOverflowOnShrink,RecursiveStructures,GenerateAllValues}.spec.ts
 
-my $seed = $ENV{FC_SEED} // int rand 2**31;
+my $seed = $ENV{FC_SEED} // int rand 2 ** 31;
 
 note "seed: $seed (FC_SEED)";
 
@@ -29,16 +29,16 @@ subtest 'integers linked by a relation' => sub {
                 $x < 1000 || $y < 1000 || $y < $x || abs($x - $y) < 10 || $y - $x >= 1000;
             }
         )
-        ],
-        [ 1000, 1010 ], 'non-symmetric';
+    ],
+       [ 1000, 1010 ], 'non-symmetric';
 
     is [
         sort { $a <=> $b } minimal(
             [ $nat, $nat ],
             sub ($x, $y) { $x < 1000 || $y < 1000 || abs($x - $y) < 10 || abs($x - $y) >= 1000 }
         )
-        ],
-        [ 1000, 1010 ], 'symmetric';
+    ],
+       [ 1000, 1010 ], 'symmetric';
 };
 
 # From https://github.com/jlink/shrinking-challenge
@@ -46,7 +46,7 @@ subtest 'shrinking challenge' => sub {
     my $consecutive = sub (@values) {
         my @sorted = sort { $a <=> $b } @values;
         return !(grep { $sorted[$_] != $sorted[ $_ - 1 ] + 1 } 1 .. $#sorted)
-            && grep { $_ == 0 } @sorted;
+                && grep { $_ == 0 } @sorted;
     };
 
     my ($distinct) = minimal([ fc->array(fc->integer) ], sub ($xs) { uniq(@$xs) < 3 });
@@ -72,7 +72,7 @@ subtest 'shrinking challenge' => sub {
     is scalar(map { @$_ } @$nested), 11, 'nestedlists';
 
     my ($reverse) =
-        minimal([ fc->array(fc->integer) ], sub ($xs) { "@{[ reverse @$xs ]}" eq "@$xs" });
+            minimal([ fc->array(fc->integer) ], sub ($xs) { "@{[ reverse @$xs ]}" eq "@$xs" });
     is [ sort { $a <=> $b } map { abs } @$reverse ], [ 0, 1 ], 'reverse';
 };
 
@@ -121,9 +121,9 @@ subtest 'recursive structures' => sub {
 subtest 'very large values' => sub {
     my @warnings;
     local $SIG{__WARN__} = sub { push @warnings, @_ };
-    my $size = 20_000;
-    my $first =
-        sub ($arb, $value) { scalar(my @shrunk = $arb->shrink($value, undef)->take(40)->to_list) };
+    my $size             = 20_000;
+    my $first            =
+            sub ($arb, $value) { scalar(my @shrunk = $arb->shrink($value, undef)->take(40)->to_list) };
     my @booleans = (!!1) x $size;
 
     is $first->(fc->array(fc->boolean, max_length => $size), \@booleans), 40, 'array';
@@ -132,8 +132,8 @@ subtest 'very large values' => sub {
     ok $first->(fc->shuffled_subarray([ 1 .. $size ]), [ 1 .. $size ]), 'shuffled_subarray';
 
     my ($details) =
-        fc->check(fc->property(My::InfiniteDepth->new($size), sub ($n) { 0 }), seed => $seed);
-    is $details->{counterexample}, [ -$size ], 'very deep shrink';
+            fc->check(fc->property(My::InfiniteDepth->new($size), sub ($n) { 0 }), seed => $seed);
+    is $details->{counterexample}, [-$size], 'very deep shrink';
     is $details->{num_shrinks}, $size, 'number of shrinks';
     is \@warnings, [], 'no deep recursion';
 };
@@ -152,16 +152,16 @@ subtest 'all the values can be produced' => sub {
     for my $name (sort keys %expected) {
         my ($arb, $num) = @{ $expected{$name} };
         my %seen =
-            map { fc->stringify($_) => 1 } fc->sample($arb, seed => $seed, num_runs => 3000);
+                map { fc->stringify($_) => 1 } fc->sample($arb, seed => $seed, num_runs => 3000);
         is scalar keys %seen, $num, $name;
     }
 };
 
 subtest wrappers => sub {
     is [ minimal([ fc->no_shrink(fc->nat) ], sub ($n) { 0 }) ],
-        [ fc->sample(fc->nat, seed => $seed, num_runs => 1) ], 'no_shrink';
+       [ fc->sample(fc->nat, seed => $seed, num_runs => 1) ], 'no_shrink';
     my $details =
-        fc->check(fc->property(fc->limit_shrink(fc->nat, 3), sub ($n) { $n < 100 }), seed => $seed);
+            fc->check(fc->property(fc->limit_shrink(fc->nat, 3), sub ($n) { $n < 100 }), seed => $seed);
     ok $details->{num_shrinks} <= 3, 'limit_shrink';
 };
 
@@ -172,6 +172,7 @@ package My::InfiniteDepth;
 use parent -norequire, 'Test2::Tools::FastCheck::Arbitrary';
 
 sub new ($class, $max) { bless { max => $max }, $class }
+
 sub generate ($self, $mrng, $bias) { Test2::Tools::FastCheck::Value->new(0) }
 
 sub shrink ($self, $value, $context) {

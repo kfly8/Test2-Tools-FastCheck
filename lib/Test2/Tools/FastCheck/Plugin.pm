@@ -55,10 +55,10 @@ sub _run_with_hooks ($hooks, $nested_run, $value) {
 
 sub _life_cycle_plugin ($kind, $code) {
     return sub ($index, $store) {
-        my $hooks    = $store->{ +__PACKAGE__ };
+        my $hooks    = $store->{+__PACKAGE__};
         my $is_first = !$hooks || $hooks->{last_index} != $index - 1;
 
-        $hooks = $store->{ +__PACKAGE__ } = { before => [], after => [] } if $is_first;
+        $hooks = $store->{+__PACKAGE__} = { before => [], after => [] } if $is_first;
         $hooks->{last_index} = $index;
         push @{ $hooks->{$kind} }, { index => $index, code => $code };
         return {} unless $is_first;
@@ -73,6 +73,7 @@ sub _life_cycle_plugin ($kind, $code) {
 
 # The function may return another one, to be called after the run
 sub before_each ($code) { _life_cycle_plugin(before => $code) }
+
 sub after_each ($code) { _life_cycle_plugin(after => $code) }
 
 # ---------------------------------------------------------------------------
@@ -119,6 +120,7 @@ sub _equal_values_plugin ($skip_runs) {
 }
 
 sub ignore_equal_values () { _equal_values_plugin(!!0) }
+
 sub skip_equal_values () { _equal_values_plugin(!!1) }
 
 # ---------------------------------------------------------------------------
@@ -145,7 +147,9 @@ sub interrupt_after_time_limit ($time_limit_ms, @args) {
                 my $message =
                     "Property interrupted after $details->{num_runs} tests\n{ seed => $details->{seed} }";
                 die Test2::Tools::FastCheck::Failure->new(
-                    build_error_message($details, $message), $details);
+                    build_error_message($details, $message),
+                    $details
+                );
             },
         };
     };
@@ -160,7 +164,8 @@ sub timeout ($time_ms) {
                     my $result = $nested_run->($value);
                     return $result if _now_ms() - $start < $time_ms;
                     return {
-                        error => "Property timeout: exceeded limit of $time_ms milliseconds" };
+                        error => "Property timeout: exceeded limit of $time_ms milliseconds"
+                    };
                 };
             },
         };

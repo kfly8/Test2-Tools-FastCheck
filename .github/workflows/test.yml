@@ -4,6 +4,8 @@ on:
     branches:
       - main
   pull_request:
+permissions:
+  contents: read
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -19,7 +21,7 @@ jobs:
           ]
     name: Perl ${{ matrix.perl }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Setup perl
         uses: shogo82148/actions-setup-perl@v1
         with:
@@ -33,20 +35,28 @@ jobs:
   format:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: shogo82148/actions-setup-perl@v1
-        with:
-          perl-version: "5.42"
-      - run: cpm install -g --with-develop
-      - run: perltidy -b $(git ls-files '*.pm' '*.t')
-      - run: git diff --exit-code
+      - uses: actions/checkout@v7
+      - name: Install Camello
+        env:
+          VERSION: 0.2.5
+          SHA256: 11a83e1db4a20c509f5971554669a11d64c7cf8388f995a602ade363db96dd0d
+        run: |
+          name="camello-$VERSION-x86_64-unknown-linux-musl"
+          curl -fsSLO "https://github.com/motemen/Camello/releases/download/v$VERSION/$name.tar.gz"
+          echo "$SHA256  $name.tar.gz" | sha256sum --check
+          mkdir "$RUNNER_TEMP/camello"
+          tar -xzf "$name.tar.gz" -C "$RUNNER_TEMP/camello"
+          dirname "$(find "$RUNNER_TEMP/camello" -type f -name camello)" >> "$GITHUB_PATH"
+          rm "$name.tar.gz"
+      - run: camello format --check lib t
+      - run: camello check lib t
 
   # The outputs of fast-check stored in t/parity are the ones of the pinned version
   parity:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
       - run: npm install --no-audit --no-fund

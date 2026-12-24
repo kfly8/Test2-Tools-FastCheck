@@ -16,7 +16,9 @@ use Test2::Tools::FastCheck::Value;
 
 our @EXPORT_OK = qw(oneof option);
 
-BEGIN { *import = \&Exporter::import }
+BEGIN {
+    *import = \&Exporter::import
+}
 
 use constant {
     Value  => 'Test2::Tools::FastCheck::Value',
@@ -73,13 +75,11 @@ sub can_shrink_without_context ($self, $value) { $self->_shrinkable_index($value
 
 sub shrink ($self, $value, $context) {
     if (defined $context) {
-        my ($index, $bias) = @$context{qw(selected_index original_bias)};
+        my ($index, $bias) = @$context{ qw(selected_index original_bias) };
 
         my $original_shrinks =
             $self->{warbs}[$index]{arbitrary}->shrink($value, $context->{original_context})
-            ->map(sub ($v) {
-                _map_into_value($index, $v, undef, $bias);
-            });
+            ->map(sub ($v) { _map_into_value($index, $v, undef, $bias) });
 
         if (my $mrng = $context->{cloned_mrng_for_fallback_first}) {
             $context->{cached_generated_for_first} //= $self->_generate_for_index($mrng, 0, $bias);
@@ -98,9 +98,7 @@ sub shrink ($self, $value, $context) {
     return Stream->join_all(
         $self->_default_shrink_for_first($index),
         $self->{warbs}[$index]{arbitrary}->shrink($value, undef)
-            ->map(sub ($v) {
-                _map_into_value($index, $v, undef, undef);
-            }),
+            ->map(sub ($v) { _map_into_value($index, $v, undef, undef) }),
     );
 }
 
@@ -142,8 +140,8 @@ sub _map_into_value ($index, $value, $cloned_mrng_for_fallback_first, $bias_fact
 
 sub _generate_for_index ($self, $mrng, $index, $bias_factor) {
     local $self->{depth_context}{depth} = $self->{depth_context}{depth} + 1;
-    my $value       = $self->{warbs}[$index]{arbitrary}->generate($mrng, $bias_factor);
-    my $cloned_mrng = $self->_must_fallback_to_first_in_shrink($index) ? $mrng->clone : undef;
+    my $value                           = $self->{warbs}[$index]{arbitrary}->generate($mrng, $bias_factor);
+    my $cloned_mrng                     = $self->_must_fallback_to_first_in_shrink($index) ? $mrng->clone : undef;
     return _map_into_value($index, $value, $cloned_mrng, $bias_factor);
 }
 
@@ -157,18 +155,17 @@ sub _must_fallback_to_first_in_shrink ($self, $index) {
 sub _neg_depth_benefit ($self) {
     my $depth_bias = $self->{depth_bias};
     return 0 if $depth_bias <= 0 || $self->{warbs}[0]{weight} == 0;
-    my $depth_benefit = int((1 + $depth_bias)**$self->{depth_context}{depth}) - 1;
+    my $depth_benefit = int((1 + $depth_bias) ** $self->{depth_context}{depth}) - 1;
     return -min($self->{total_weight} * $depth_benefit, MAX_SAFE_INTEGER);
 }
 
 sub oneof (@args) {
     my $constraints = {};
 
-    if (@args && ref $args[0] eq 'HASH' && !exists $args[0]{arbitrary} && !exists $args[0]{weight})
-    {
+    if (@args && ref $args[0] eq 'HASH' && !exists $args[0]{arbitrary} && !exists $args[0]{weight}) {
         $constraints = parse_options(
             'fc->oneof',
-            [qw(depth_size max_depth with_cross_shrink depth_identifier)],
+            [ qw(depth_size max_depth with_cross_shrink depth_identifier) ],
             [ shift @args ]
         );
     }
@@ -181,7 +178,7 @@ sub oneof (@args) {
 
 sub option ($arb, @args) {
     my $c =
-        parse_options('fc->option', [qw(freq nil depth_size max_depth depth_identifier)], \@args);
+        parse_options('fc->option', [ qw(freq nil depth_size max_depth depth_identifier) ], \@args);
 
     my @warbs = (
         { weight => 1, arbitrary => constant($c->{nil}), fallback_value => [ $c->{nil} ] },

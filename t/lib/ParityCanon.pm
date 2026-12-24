@@ -29,7 +29,7 @@ sub canon ($value, @parents) {
     return '"' . _escape($value) . '"' unless ref $value;
 
     for my $distance (1 .. @parents) {
-        return "^$distance" if refaddr($parents[ -$distance ]) == refaddr($value);
+        return "^$distance" if refaddr($parents[-$distance]) == refaddr($value);
     }
 
     push @parents, $value;

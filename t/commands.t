@@ -5,7 +5,6 @@ use Test2::Tools::FastCheck;
 # Counterpart of test/{ModelBased,ReplayCommands}.spec.ts and src/check/model/*.spec.ts
 
 package My::Command {
-
     sub new {
         my ($class, $v) = @_;
         bless { v => $v }, $class;
@@ -33,7 +32,7 @@ package My::Pop {
 
     sub run {
         my ($s, $m, $r) = @_;
-        my ($e, $g) = (pop @{ $m->{list} }, $r->pop);
+        my ($e, $g)     = (pop @{ $m->{list} }, $r->pop);
         die "pop: got $g, expected $e\n" if $e != $g;
     }
 
@@ -53,13 +52,15 @@ package My::Size {
 
 package My::List {
     sub new { bless [], shift }
+
     sub push { push @{ $_[0] }, $_[1] }
+
     sub pop { pop @{ $_[0] } }
+
     sub size { scalar @{ $_[0] } }
 }
 
 package My::CircularList {
-
     sub new {
         my ($class, $size) = @_;
         bless { end => 0, size => $size, data => [] }, $class;
@@ -68,7 +69,7 @@ package My::CircularList {
     sub push {
         my ($s, $v) = @_;
         $s->{data}[ $s->{end} ] = $v;
-        $s->{end} = ($s->{end} + 1) % $s->{size};
+        $s->{end}               = ($s->{end} + 1) % $s->{size};
     }
 
     sub pop {
@@ -83,9 +84,7 @@ package My::CircularList {
 package main;
 
 my @commands = (
-    fc->integer->map(sub ($v) {
-        My::Push->new($v);
-    }),
+    fc->integer->map(sub ($v) { My::Push->new($v) }),
     fc->constant(My::Pop->new),
     fc->constant(My::Size->new)
 );
@@ -111,7 +110,9 @@ sub circular (%params) {
         fc->commands(\@commands, max_commands => 60, size => 'max', %params),
         sub ($cmds) {
             fc->model_run(
-                sub { +{ model => { list => [] }, real => My::CircularList->new(3) } }, $cmds);
+                sub { +{ model => { list => [] }, real => My::CircularList->new(3) } },
+                $cmds
+            );
         }
     );
 }
@@ -121,15 +122,15 @@ subtest 'wrong implementation' => sub {
     is $details->{failed}, 1, 'fails';
     is $details->{error_instance}, "wrong size\n", 'error';
     is $details->{counterexample}[0] =~ s{ /\*.*}{}r, 'push(0),push(0),push(0),size',
-        'only the useful commands';
+       'only the useful commands';
     is [ map { $_->has_ran } $details->{counterexample}[0]->commands ], [ T(), T(), T(), T() ],
-        'has_ran';
+       'has_ran';
 };
 
 subtest replay => sub {
     my $details = fc->check(circular(), seed => 11);
     my ($replay_path) = $details->{counterexample}[0] =~ m{/\*replay_path=>"(.*)"\*/}
-        or return fail 'no replay_path';
+            or return fail 'no replay_path';
 
     my $replayed = fc->check(
         circular(replay_path => $replay_path),
@@ -141,7 +142,7 @@ subtest replay => sub {
     is "$replayed->{counterexample}[0]", "$details->{counterexample}[0]", 'counterexample';
     is $replayed->{num_runs}, 1, 'a single run';
     unlike fc->check(circular(disable_replay_log => 1), seed => 11)->{counterexample}[0],
-        qr/replay_path/, 'disable_replay_log';
+           qr/replay_path/, 'disable_replay_log';
 };
 
 subtest 'ReplayPath' => sub {
@@ -181,9 +182,7 @@ subtest model_run => sub {
 
         my ($cmds) = fc->sample(
             fc->commands([ fc->constant($command) ], max_commands => 1, size => 'max')
-                ->filter(sub ($c) {
-                    $c->commands;
-                }),
+                ->filter(sub ($c) { $c->commands }),
             seed     => 1,
             num_runs => 1
         );

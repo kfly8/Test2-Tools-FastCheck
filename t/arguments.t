@@ -31,7 +31,7 @@ my @cases = (
         sub { fc->double(min => 2, max => 1) },
         qr/^fc->double constraints\.min must be smaller or equal to constraints\.max/
     ],
-    [ sub { fc->double(min => 9**9**9 / 9**9**9) }, qr/^fc->double constraints\.min must be/ ],
+    [ sub { fc->double(min => 9 ** 9 ** 9 / 9 ** 9 ** 9) }, qr/^fc->double constraints\.min must be/ ],
     [ sub { fc->float(min => 0.1) }, qr/^fc->float constraints\.min must be a 32-bit float/ ],
     [ sub { fc->date(min => 2, max => 1) }, qr/^fc->date max must be greater or equal to min/ ],
     [ sub { fc->date(min => 'today') }, qr/^fc->date min must be a number of seconds/ ],
@@ -57,7 +57,7 @@ my @cases = (
     [ sub { fc->uuid(version => [ 4, 4 ]) }, qr/^Version 4 has been requested at least twice/ ],
     [ sub { fc->uuid(version => []) }, qr/^Must provide at least one version/ ],
     [ sub { fc->lorem(max_count => 0) }, qr/^fc->lorem has to produce at least one word/ ],
-    [ sub { fc->lorem(mode      => 'chars') }, qr/^fc->lorem received an unknown mode 'chars'/ ],
+    [ sub { fc->lorem(mode => 'chars') }, qr/^fc->lorem received an unknown mode 'chars'/ ],
     [ sub { fc->array('nat') }, qr/^fc->array expects to receive an arbitrary/ ],
     [
         sub { fc->array($nat, min_length => 3, max_length => 2) },
@@ -106,9 +106,7 @@ my @cases = (
     ],
     [
         sub {
-            fc->letrec(sub ($tie) {
-                []
-            });
+            fc->letrec(sub ($tie) { [] });
         },
         qr/^fc->letrec expects its builder to return a hash reference/
     ],
@@ -131,9 +129,7 @@ for my $case (@cases) {
 }
 
 subtest letrec => sub {
-    my $letrec = fc->letrec(sub ($tie) {
-        +{ x => $tie->('y') };
-    });
+    my $letrec = fc->letrec(sub ($tie) { +{ x => $tie->('y') } });
 
     like dies { fc->sample($letrec->{x}, 1) }, qr/y/, 'names the missing arbitrary';
 };
@@ -142,9 +138,9 @@ subtest entity_graph => sub {
     my %arbs = (a => { id => $nat }, b => { id => $nat });
 
     my %invalid = (
-        'unknown type'     => { a => { x => { arity => '1', type => 'c' } } },
-        'unknown arity'    => { a => { x => { arity => '2', type => 'b' } } },
-        'unknown strategy' => { a => { x => { arity => '1', type => 'b', strategy => 'z' } } },
+        'unknown type'                                => { a => { x => { arity => '1', type => 'c' } } },
+        'unknown arity'                               => { a => { x => { arity => '2', type => 'b' } } },
+        'unknown strategy'                            => { a => { x => { arity => '1', type => 'b', strategy => 'z' } } },
         'Cannot mix types for the strategy successor' =>
             { a => { x => { arity => '0-1', type => 'b', strategy => 'successor' } } },
         'Cannot use an arity of 1 for the strategy successor' =>
@@ -155,7 +151,7 @@ subtest entity_graph => sub {
 
     for my $message (sort keys %invalid) {
         like dies { fc->entity_graph(\%arbs, $invalid{$message}) },
-            qr/\Q$message\E.* at \Q$0\E line/, $message;
+             qr/\Q$message\E.* at \Q$0\E line/, $message;
     }
 };
 

@@ -16,7 +16,8 @@ our @EXPORT = qw(assert_arbitrary mrng_for);
 
 sub mrng_for ($seed) {
     return Test2::Tools::FastCheck::Random->new(
-        Test2::Tools::FastCheck::Random::XorShift128Plus->new($seed));
+        Test2::Tools::FastCheck::Random::XorShift128Plus->new($seed)
+    );
 }
 
 # assert_arbitrary($builder, $is_correct, %options)
@@ -29,7 +30,7 @@ sub assert_arbitrary ($builder, $is_correct, %options) {
         fc->integer,
         fc->nat(200),
         fc->boolean,
-        fc->iterator(fc->nat, min_length => 9**9**9),
+        fc->iterator(fc->nat, min_length => 9 ** 9 ** 9),
     );
 
     fc->assert(
@@ -50,8 +51,6 @@ sub assert_arbitrary ($builder, $is_correct, %options) {
                     if canon($again->value_) ne canon($value->value_);
 
                 my $walk = sub ($name, $current, $context) {
-                    my %seen = (canon($current) => 1);
-
                     for my $depth (1 .. 30) {
                         my @candidates = $arb->shrink($current, $context)->take(8)->to_list
                             or return;

@@ -22,7 +22,9 @@ use Test2::Tools::FastCheck::Value;
 
 our @EXPORT_OK = qw(commands model_run);
 
-BEGIN { *import = \&Exporter::import }
+BEGIN {
+    *import = \&Exporter::import
+}
 
 use constant {
     Value  => 'Test2::Tools::FastCheck::Value',
@@ -36,11 +38,11 @@ sub commands ($command_arbs, @args) {
 
     my $c = parse_options(
         'fc->commands',
-        [qw(size max_commands disable_replay_log replay_path)],
+        [ qw(size max_commands disable_replay_log replay_path) ],
         \@args
     );
 
-    my $max = $c->{max_commands} // MAX_LENGTH_UPPER_BOUND;
+    my $max           = $c->{max_commands} // MAX_LENGTH_UPPER_BOUND;
     my $max_generated =
         max_generated_length_from_size($c->{size}, 0, $max, defined $c->{max_commands});
 
@@ -48,20 +50,17 @@ sub commands ($command_arbs, @args) {
         source_replay_path => $c->{replay_path},
         disable_replay_log => $c->{disable_replay_log},
         one_command_arb    => oneof(@$command_arbs)
-            ->map(sub ($command) {
-                Test2::Tools::FastCheck::CommandWrapper->new($command);
-            }),
+            ->map(sub ($command) { Test2::Tools::FastCheck::CommandWrapper->new($command) }),
         length_arb           => restricted_integer(0, $max_generated, $max),
         replay_path          => [],
         replay_path_position => 0,
-        },
-        __PACKAGE__;
+    }, __PACKAGE__;
 }
 
 # Runs the commands against the model and the real system.
 # $setup returns { model => ..., real => ... }
 sub model_run ($setup, $commands) {
-    my ($model, $real) = @{ $setup->() }{qw(model real)};
+    my ($model, $real) = @{ $setup->() }{ qw(model real) };
 
     for my $command ($commands->commands) {
         $command->run($model, $real) if $command->check($model);
@@ -140,22 +139,23 @@ sub shrink ($self, $value, $context) {
         push @streams, Stream->lazy(sub {
             my @fixed_start = @items[ 0 .. $num_to_keep - 1 ];
             $self->{length_arb}->shrink($#items - $num_to_keep, undef)
-                ->map(sub ($l) { [ @fixed_start, @items[ @items - ($l->value + 1) .. $#items ] ] });
+                 ->map(sub ($l) { [ @fixed_start, @items[ @items - ($l->value + 1) .. $#items ] ] });
         });
     }
 
     for my $item_at (0 .. $#items) {
         push @streams, Stream->lazy(sub {
             $self->{one_command_arb}
-                ->shrink($items[$item_at]->value_, $items[$item_at]->context)
-                ->map(sub ($v)
-                    { [ @items[ 0 .. $item_at - 1 ], $v, @items[ $item_at + 1 .. $#items ] ] });
+                 ->shrink($items[$item_at]->value_, $items[$item_at]->context)
+                 ->map(sub ($v) { [ @items[ 0 .. $item_at - 1 ], $v, @items[ $item_at + 1 .. $#items ] ] });
         });
     }
 
     return Stream->join_all(@streams)->map(sub ($shrinkables) {
         $self->_build_value_for(
-            [ map { Value->new($_->value_->clone, $_->context) } @$shrinkables ], !!1);
+            [ map { Value->new($_->value_->clone, $_->context) } @$shrinkables ],
+            !!1
+        );
     });
 }
 
@@ -187,8 +187,11 @@ use Test2::Tools::FastCheck::Stringify qw(has_to_string_method stringify);
 use Test2::Tools::FastCheck::Value qw(clone_if_needed);
 
 sub new ($class, $command) { bless { command => $command, has_ran => !!0 }, $class }
+
 sub has_ran ($self) { $self->{has_ran} }
+
 sub command ($self) { $self->{command} }
+
 sub check ($self, $model) { $self->{command}->check($model) }
 
 sub run ($self, $model, $real) {
@@ -222,8 +225,8 @@ sub parse ($class, $string) {
     return map {
         my $value = !!shift @changes;
         ($value) x (($BASE64_INDEX{$_} // die "Invalid replay_path: $string\n") + 1)
-        }
-        split //, $counts // '';
+    }
+    split //, $counts // '';
 }
 
 sub stringify ($class, @replay_path) {
@@ -242,7 +245,7 @@ sub stringify ($class, @replay_path) {
 
     while (my @chunk = splice @occurrences, 0, 6) {
         my $n = 0;
-        $n = ($n << 1) + $_->[0] for reverse @chunk;
+        $n        = ($n << 1) + $_->[0] for reverse @chunk;
         $changes .= $BASE64[$n];
     }
 

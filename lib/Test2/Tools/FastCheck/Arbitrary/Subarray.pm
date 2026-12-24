@@ -14,7 +14,9 @@ use Test2::Tools::FastCheck::Value;
 
 our @EXPORT_OK = qw(subarray shuffled_subarray);
 
-BEGIN { *import = \&Exporter::import }
+BEGIN {
+    *import = \&Exporter::import
+}
 
 use constant {
     Value  => 'Test2::Tools::FastCheck::Value',
@@ -25,7 +27,7 @@ use constant Integer => 'Test2::Tools::FastCheck::Arbitrary::Integer';
 sub _build ($label, $is_ordered, $original_array, @args) {
     fail("$label expects an array reference") unless ref $original_array eq 'ARRAY';
 
-    my $c          = parse_options($label, [qw(min_length max_length)], \@args);
+    my $c          = parse_options($label, [ qw(min_length max_length) ], \@args);
     my $length     = @$original_array;
     my $min_length = $c->{min_length} // 0;
     my $max_length = $c->{max_length} // $length;
@@ -49,13 +51,12 @@ sub _build ($label, $is_ordered, $original_array, @args) {
         min_length        => $min_length,
         length_arb        => $length_arb,
         biased_length_arb => $biased_length_arb,
-        },
-        __PACKAGE__;
+    }, __PACKAGE__;
 }
 
 sub generate ($self, $mrng, $bias_factor) {
     my $is_biased = defined $bias_factor && $mrng->next_int(1, $bias_factor) == 1;
-    my $size = $self->{ $is_biased ? 'biased_length_arb' : 'length_arb' }->generate($mrng, undef);
+    my $size      = $self->{ $is_biased ? 'biased_length_arb' : 'length_arb' }->generate($mrng, undef);
     my @remaining = 0 .. $#{ $self->{original_array} };
     my @indexes   = map { splice @remaining, $mrng->next_int(0, $#remaining), 1 } 1 .. $size->value;
 
@@ -90,12 +91,8 @@ sub shrink ($self, $value, $context) {
 
     my $by_tail = Stream->lazy(sub {
         $self->shrink([ @$value[ 1 .. $length - 1 ] ], undef)
-            ->filter(sub ($v) {
-                $self->{min_length} <= @{ $v->value } + 1;
-            })
-            ->map(sub ($v) {
-                Value->new([ $value->[0], @{ $v->value } ]);
-            });
+            ->filter(sub ($v) { $self->{min_length} <= @{ $v->value } + 1 })
+            ->map(sub ($v) { Value->new([ $value->[0], @{ $v->value } ]) });
     });
 
     return Stream->join_all($by_length, $by_tail);

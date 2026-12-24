@@ -72,8 +72,11 @@ package Test2::Tools::FastCheck::Arbitrary::Wrapper;
 our @ISA = ('Test2::Tools::FastCheck::Arbitrary');
 
 sub new ($class, $arb) { bless { arb => $arb }, $class }
+
 sub generate ($self, $mrng, $bias_factor) { $self->{arb}->generate($mrng, $bias_factor) }
+
 sub can_shrink_without_context ($self, $value) { $self->{arb}->can_shrink_without_context($value) }
+
 sub shrink ($self, $value, $context) { $self->{arb}->shrink($value, $context) }
 
 package Test2::Tools::FastCheck::Arbitrary::NoBias;
@@ -120,7 +123,7 @@ sub generate ($self, $mrng, $bias_factor) {
 sub shrink ($self, $value, $context) {
     my ($original_context, $length) =
         ref $context eq 'HASH' && exists $context->{limited_length}
-        ? @$context{qw(original_context limited_length)}
+        ? @$context{ qw(original_context limited_length) }
         : (undef, 0);
 
     my $remaining = $self->{max_shrinks} - $length;
@@ -128,9 +131,7 @@ sub shrink ($self, $value, $context) {
 
     return $self->{arb}->shrink($value, $original_context)
         ->take($remaining)
-        ->map(sub ($v) {
-            _limited($v, ++$length);
-        });
+        ->map(sub ($v) { _limited($v, ++$length) });
 }
 
 sub _limited ($v, $length) {
@@ -170,9 +171,7 @@ sub shrink ($self, $value, $context) {
         $context = undef;
     }
 
-    return $self->{arb}->shrink($value, $context)->map(sub ($v) {
-        $self->_adapt_value($v);
-    });
+    return $self->{arb}->shrink($value, $context)->map(sub ($v) { $self->_adapt_value($v) });
 }
 
 package Test2::Tools::FastCheck::Arbitrary::Lazy;
@@ -220,16 +219,12 @@ sub can_shrink_without_context ($self, $value) {
 sub shrink ($self, $value, $context) {
     if (defined $context && exists $context->{generator_context}) {
         return $self->{generator}->shrink($value, $context->{generator_context})
-            ->map(sub ($v) {
-                _tagged($v, 'generator_context');
-            });
+            ->map(sub ($v) { _tagged($v, 'generator_context') });
     }
 
     return $self->{shrinker}
         ->shrink($value, defined $context ? $context->{shrinker_context} : undef)
-        ->map(sub ($v) {
-            _tagged($v, 'shrinker_context');
-        });
+        ->map(sub ($v) { _tagged($v, 'shrinker_context') });
 }
 
 1;

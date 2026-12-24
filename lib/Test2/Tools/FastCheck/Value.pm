@@ -45,6 +45,7 @@ sub new ($class, $value, $context = undef, $custom_get_value = undef) {
 }
 
 sub context ($self) { $self->{context} }
+
 sub has_to_be_cloned ($self) { $self->{has_to_be_cloned} }
 
 # The raw value, never cloned

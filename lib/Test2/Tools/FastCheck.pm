@@ -89,7 +89,7 @@ sub _diagnostics (@events) {
     return map {
         my $facets   = $_;
         my @children = @{ $facets->{parent}{children} // [] };
-        my @infos =
+        my @infos    =
             map { $_->{details} } grep { length($_->{details} // '') } @{ $facets->{info} // [] };
 
         # ok() and Test::More emit their diagnostics separately. The ones only
@@ -128,6 +128,7 @@ sub _describe_failure ($facets) {
 }
 
 1;
+
 __END__
 
 =encoding utf-8

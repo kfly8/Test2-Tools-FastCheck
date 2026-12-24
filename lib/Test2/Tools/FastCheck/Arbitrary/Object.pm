@@ -70,7 +70,7 @@ sub record ($model, @args) {
 }
 
 sub dictionary ($key_arb, $value_arb, @args) {
-    my $c = parse_options('fc->dictionary', [qw(min_keys max_keys size depth_identifier)], \@args);
+    my $c = parse_options('fc->dictionary', [ qw(min_keys max_keys size depth_identifier) ], \@args);
 
     return unique_array(
         tuple($key_arb, $value_arb),
@@ -101,7 +101,7 @@ sub _qualified_constraints ($label, @args) {
 
     return {
         %$c,
-        key    => $c->{key} // $string->(),
+        key    => $c->{key}    // $string->(),
         values => $c->{values} // [
             boolean(),
             max_safe_integer(),
@@ -129,7 +129,7 @@ sub _build_anything ($c) {
         if ($c->{with_object_string}) {
             $key_arb = oneof(
                 { weight => 10, arbitrary => $c->{key} },
-                { weight => 1, arbitrary  => $as_string->() },
+                { weight => 1, arbitrary => $as_string->() },
             );
         }
 
@@ -145,8 +145,8 @@ sub _build_anything ($c) {
                 $tie->('object'),
                 $c->{with_object_string} ? $as_string->() : (),
                 $c->{with_sparse_array}
-                ? sparse_array($tie->('anything'), max_num_elements => $c->{max_keys}, @size)
-                : (),
+                    ? sparse_array($tie->('anything'), max_num_elements => $c->{max_keys}, @size)
+                    : (),
             ),
             keys   => $key_arb,
             array  => array($tie->('anything'), max_length => $c->{max_keys}, @size),
@@ -175,7 +175,7 @@ sub json_value (@args) {
     my $c                = parse_options('fc->json_value', \@JSON_CONSTRAINTS, \@args);
     my $string           = string(unit => $c->{string_unit});
     my $depth_identifier = create_depth_identifier();
-    my $base =
+    my $base             =
         oneof(boolean(), double(no_default_infinity => 1, no_nan => 1), $string, constant(undef));
 
     return letrec(sub ($tie) {

@@ -18,7 +18,9 @@ use Test2::Tools::FastCheck::Value;
 
 our @EXPORT_OK = qw(mixed_case);
 
-BEGIN { *import = \&Exporter::import }
+BEGIN {
+    *import = \&Exporter::import
+}
 
 use constant {
     Value  => 'Test2::Tools::FastCheck::Value',
@@ -31,14 +33,13 @@ sub _default_toggle_case ($char) {
 }
 
 sub mixed_case ($string_arb, @args) {
-    my $c = parse_options('fc->mixed_case', [qw(toggle_case untoggle_all)], \@args);
+    my $c = parse_options('fc->mixed_case', [ qw(toggle_case untoggle_all) ], \@args);
 
     return bless {
         string_arb   => $string_arb,
         toggle_case  => $c->{toggle_case} // \&_default_toggle_case,
         untoggle_all => $c->{untoggle_all},
-        },
-        __PACKAGE__;
+    }, __PACKAGE__;
 }
 
 # Lists of bits are easier to handle than big integers. Lowest bit first.
@@ -136,7 +137,7 @@ sub _next_flags ($flags, $num_flags, $next_size) {
 sub shrink ($self, $value, $context) {
     $context //= $self->_context_for($value);
     my ($raw_string, $raw_string_context, $flags, $num_flags) =
-        @$context{qw(raw_string raw_string_context flags num_flags)};
+        @$context{ qw(raw_string raw_string_context flags num_flags) };
 
     my $by_string = $self->{string_arb}->shrink($raw_string, $raw_string_context)->map(sub ($raw) {
         my $next_size = $self->_toggle_positions([ split //, $raw->value ]);

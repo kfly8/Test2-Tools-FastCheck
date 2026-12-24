@@ -28,40 +28,42 @@ sub _seen_values ($recorded) {
 
 sub _print_function (@lines) {
     return join "\n", 'sub (@args) {', '  # With hash and stringify coming from fc',
-        (map { "  $_" } @lines), '}';
+         (map { "  $_" } @lines), '}';
 }
 
 # Pure function: the output only depends on the arguments
 sub func ($arb) {
-    return tuple(array($arb, min_length => 1), no_shrink(integer()))->map(sub ($data) {
-        my ($outs, $seed) = @$data;
-        my $producer;
+    return tuple(array($arb, min_length => 1), no_shrink(integer()))->map(
+        sub ($data) {
+            my ($outs, $seed) = @$data;
+            my $producer;
 
-        $producer = sub ($producer) {
-            my %recorded;
-            return Test2::Tools::FastCheck::Callable->new(
-                sub (@args) {
-                    my $repr  = stringify(\@args);
-                    my $value = $outs->[ hash("$seed$repr") % @$outs ];
-                    $recorded{$repr} = $value;
-                    return clone_if_needed($value);
-                },
-                clone     => sub { $producer->($producer) },
-                to_string => sub {
-                    return _print_function(
-                        (map { s/^/# /gmr } _seen_values(\%recorded)),
-                        'my $outs = ' . stringify($outs) . ';',
-                        "\$outs->[ hash('$seed' . stringify(\\\@args)) % \@\$outs ];",
-                    );
-                },
-            );
-        };
+            $producer = sub ($producer) {
+                my %recorded;
+                return Test2::Tools::FastCheck::Callable->new(
+                    sub (@args) {
+                        my $repr  = stringify(\@args);
+                        my $value = $outs->[ hash("$seed$repr") % @$outs ];
+                        $recorded{$repr} = $value;
+                        return clone_if_needed($value);
+                    },
+                    clone     => sub { $producer->($producer) },
+                    to_string => sub {
+                        return _print_function(
+                            (map { s/^/# /gmr } _seen_values(\%recorded)),
+                            'my $outs = ' . stringify($outs) . ';',
+                            "\$outs->[ hash('$seed' . stringify(\\\@args)) % \@\$outs ];",
+                        );
+                    },
+                );
+            };
 
-        my $function = $producer->($producer);
-        undef $producer;    # no cycle: the producer only receives itself as an argument
+            my $function = $producer->($producer);
+            undef $producer;    # no cycle: the producer only receives itself as an argument
 
-        return $function;
-    });
+            return $function;
+        }
+    );
 }
 
 sub _compare_function ($cmp, $cmp_code) {
@@ -110,7 +112,7 @@ sub gen () { Test2::Tools::FastCheck::Arbitrary::Generator->new }
 sub iterator ($arb, @args) {
     my $c = parse_options(
         'fc->iterator',
-        [qw(min_length max_length size no_default_infinity no_history)],
+        [ qw(min_length max_length size no_default_infinity no_history) ],
         \@args
     );
 
@@ -143,8 +145,7 @@ sub iterator ($arb, @args) {
         min_length           => $min_length,
         max_length           => $max_length,
         max_generated_length => $max_generated_length,
-        },
-        'Test2::Tools::FastCheck::Arbitrary::Iterator';
+    }, 'Test2::Tools::FastCheck::Arbitrary::Iterator';
 }
 
 package Test2::Tools::FastCheck::Arbitrary::Iterator;
@@ -155,7 +156,7 @@ use Test2::Tools::FastCheck::Util qw(INFINITY);
 
 sub _draw_target_length ($self, $mrng) {
     my ($min_length, $max_length, $max_generated_length) =
-        @$self{qw(min_length max_length max_generated_length)};
+        @$self{ qw(min_length max_length max_generated_length) };
     return INFINITY if $min_length == INFINITY;
     return $mrng->next_int($min_length, $max_generated_length) if $max_length != INFINITY;
 
@@ -189,7 +190,7 @@ sub generate ($self, $mrng, $bias_factor) {
     # Unlike the original, all the clones start from the same state even if $mrng
     # gets used by others in-between: they emit the same values
     my $initial_mrng = $mrng->clone;
-    my ($arb, $history) = @$self{qw(arb history)};
+    my ($arb, $history) = @$self{ qw(arb history) };
 
     my $producer = sub ($producer) {
         my $own_mrng = $initial_mrng->clone;
@@ -255,7 +256,8 @@ sub _is_equal ($x, $y, $depth = 0) {
 sub _arbitrary_for ($self, $builder, $args) {
     if (Test2::Tools::FastCheck::Arbitrary::is_arbitrary($builder)) {
         Test2::Tools::FastCheck::Util::fail(
-            'No arguments expected when passing an arbitrary to the function received from fc->gen')
+            'No arguments expected when passing an arbitrary to the function received from fc->gen'
+        )
             if @$args;
 
         return $builder;
@@ -292,13 +294,12 @@ sub _build_value ($self, $mrng, $bias_factor, $pre_built_values) {
 
             my $g = $arb->generate($local_mrng, $bias_factor);
 
-            push @history,
-                {
-                    arb     => $arb,
-                    value   => $g->value_,
-                    context => $g->context,
-                    mrng    => $local_mrng->clone
-                };
+            push @history, {
+                arb     => $arb,
+                value   => $g->value_,
+                context => $g->context,
+                mrng    => $local_mrng->clone
+            };
 
             return $g->value;
         },
@@ -320,14 +321,14 @@ sub generate ($self, $mrng, $bias_factor) { $self->_build_value($mrng, $bias_fac
 sub shrink ($self, $value, $context) {
     return Test2::Tools::FastCheck::Stream->nil unless defined $context;
 
-    my ($mrng, $bias_factor) = @$context{qw(mrng bias_factor)};
+    my ($mrng, $bias_factor) = @$context{ qw(mrng bias_factor) };
     my @history = @{ $context->{history} };
 
     return Test2::Tools::FastCheck::Arbitrary::Tuple::tuple_shrink(
         [ map { $_->{arb} } @history ],
         [ map { $_->{value} } @history ],
         [ map { $_->{context} } @history ],
-        )
+    )
         ->map(sub ($shrunk) {
             my $values   = $shrunk->value;
             my $contexts = $shrunk->context;

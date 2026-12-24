@@ -25,6 +25,7 @@ our @EXPORT_OK =
 
 # Strings having a special meaning somewhere, generated more often than others.
 # The original list targets JavaScript ("__proto__", "constructor"...).
+#<<<
 my @dangerous_strings = (
     # looks like numbers, or like booleans
     '0', '00', '0.0', '-0', '0E0', '0 but true', '1e1000', '0x10', '0b11', '1_000', ' 1', '1 ',
@@ -35,6 +36,7 @@ my @dangerous_strings = (
     # interpolation, stringified references, common hash keys
     '$_', '@_', '$0', '%s', '%n', 'ARRAY(0x0)', 'HASH(0x0)', 'key', 'value', 'length',
 );
+#>>>
 
 fieldhash my %slices_of;
 
@@ -84,7 +86,7 @@ sub tokenize_string ($patterns_arb, $value, $min_length, $max_length) {
 sub _slices_for_string ($char_arb, $min_length, $max_length) {
     my $slices = $slices_of{$char_arb} //= [
         grep { defined }
-        map { tokenize_string($char_arb, $_, 0, MAX_LENGTH_UPPER_BOUND) } @dangerous_strings
+            map { tokenize_string($char_arb, $_, 0, MAX_LENGTH_UPPER_BOUND) } @dangerous_strings
     ];
 
     return [ grep { $min_length <= @$_ && @$_ <= $max_length } @$slices ];
@@ -172,7 +174,7 @@ my %registered_units;
 sub string_unit ($type, $alphabet) {
     return $registered_units{"$type:$alphabet"} //= do {
         my $alphabet_ranges = $ALPHABETS{$alphabet};
-        my $ranges =
+        my $ranges          =
             $type eq 'binary'
             ? $alphabet_ranges
             : _intersect_ranges($alphabet_ranges, autonomous_grapheme_ranges());
@@ -187,15 +189,13 @@ sub string_unit ($type, $alphabet) {
                         autonomous_decomposable_grapheme_ranges()
                     )
                 }
-                )
-            {
+            ) {
                 my $start = $range->[0];
 
-                push @entries,
-                    {
-                        num   => $range->[1] - $start + 1,
-                        build => sub ($index) { Unicode::Normalize::NFD(_chr($start + $index)) },
-                    };
+                push @entries, {
+                    num   => $range->[1] - $start + 1,
+                    build => sub ($index) { Unicode::Normalize::NFD(_chr($start + $index)) },
+                };
             }
 
             map_to_constant(@entries);
@@ -214,8 +214,8 @@ my %UNITS = (
 );
 
 sub string (@args) {
-    my $c    = parse_options('fc->string', [qw(unit min_length max_length size)], \@args);
-    my $unit = delete $c->{unit} // 'grapheme-ascii';
+    my $c        = parse_options('fc->string', [ qw(unit min_length max_length size) ], \@args);
+    my $unit     = delete $c->{unit} // 'grapheme-ascii';
     my $char_arb =
         is_arbitrary($unit) ? $unit
         : $UNITS{$unit} ? string_unit(@{ $UNITS{$unit} })
@@ -240,7 +240,7 @@ my @BASE64       = ('A' .. 'Z', 'a' .. 'z', (map { "$_" } 0 .. 9), '+', '/');
 my %BASE64_INDEX = map { $BASE64[$_] => $_ } 0 .. $#BASE64;
 
 sub base64_string (@args) {
-    my $c          = parse_options('fc->base64_string', [qw(min_length max_length size)], \@args);
+    my $c          = parse_options('fc->base64_string', [ qw(min_length max_length size) ], \@args);
     my $min_length = ($c->{min_length} // 0) + 3;
 
     $min_length -= $min_length % 4;
@@ -270,7 +270,7 @@ sub base64_string (@args) {
         min_length => $min_length,
         max_length => $max_length,
         size       => $size
-        )
+    )
         ->map(
             sub ($tab) { join '', @$tab },
             sub ($value) {

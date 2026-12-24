@@ -26,7 +26,7 @@ subtest 'life cycle' => sub {
         ]
     );
 
-    is \@log, [qw(before run after)], 'after_each gets called even if the run failed';
+    is \@log, [ qw(before run after) ], 'after_each gets called even if the run failed';
     is $d->{error_instance}, "run\n", 'error of the run';
 
     @log = ();
@@ -35,16 +35,14 @@ subtest 'life cycle' => sub {
         $run,
         end_on_failure => 1,
         plugins        => [
-            fc->before_each(sub {
-                sub { push @log, 'teardown' }
-            }),
+            fc->before_each(sub { sub { push @log, 'teardown' } }),
             fc->before_each(sub { die "before\n" }),
             fc->after_each(sub { push @log, 'after' })
         ]
     );
 
-    is \@log, [qw(after teardown)],
-        'the run is not executed when before_each fails, but what has been set up is cleaned';
+    is \@log, [ qw(after teardown) ],
+       'the run is not executed when before_each fails, but what has been set up is cleaned';
     is $d->{error_instance}, "before\n", 'error of before_each';
 
     $d = fc->check(
@@ -73,12 +71,12 @@ subtest 'global plugins' => sub {
     fc->assert(fc->property(fc->nat, sub ($n) { 1 }), plugins => [ $plugin->('local') ]);
 
     is \@log,
-        [
-            map({ "before $_" } qw(pre local post)),
-            map({ "complete $_" } qw(pre local post)),
-            map({ "after $_" } qw(post local pre))
-        ],
-        'order';
+       [
+           map({ "before $_" } qw(pre local post)),
+           map({ "complete $_" } qw(pre local post)),
+           map({ "after $_" } qw(post local pre))
+       ],
+       'order';
 
     @log = ();
     fc->assert(fc->property(fc->nat, sub ($n) { 1 }), no_global_plugins => 1);
@@ -158,7 +156,7 @@ subtest 'interrupt_after_time_limit' => sub {
     }, qr/^Property interrupted after \d tests\n\{ seed => -?\d+ \}/, 'fail_on_interrupt';
 
     like dies { fc->assert($slow, plugins => [ fc->interrupt_after_time_limit(0) ]) },
-        qr/^Property interrupted after 0 tests/, 'not a single run';
+         qr/^Property interrupted after 0 tests/, 'not a single run';
 };
 
 subtest 'equal values' => sub {

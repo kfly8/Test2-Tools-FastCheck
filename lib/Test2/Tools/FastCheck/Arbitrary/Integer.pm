@@ -15,7 +15,9 @@ use Test2::Tools::FastCheck::Value;
 
 our @EXPORT_OK = qw(bias_numeric_range shrink_integer integer nat max_safe_integer max_safe_nat);
 
-BEGIN { *import = \&Exporter::import }
+BEGIN {
+    *import = \&Exporter::import
+}
 
 use constant {
     Value  => 'Test2::Tools::FastCheck::Value',
@@ -91,7 +93,7 @@ sub can_shrink_without_context ($self, $value) {
 
 sub shrink ($self, $current, $context) {
     if (!defined $context) {
-        my ($min, $max) = @$self{qw(min max)};
+        my ($min, $max) = @$self{ qw(min max) };
         my $target = $min <= 0 && $max >= 0 ? 0 : $min < 0 ? $max : $min;
         return shrink_integer($current, $target, !!1);
     }
@@ -101,8 +103,7 @@ sub shrink ($self, $current, $context) {
 
     # Last chance: the previous value might have been rejected for unrelated reasons
     if ($current > 0 && $current == $context + 1 && $current > $self->{min}
-        || $current < 0 && $current == $context - 1 && $current < $self->{max})
-    {
+        || $current < 0 && $current == $context - 1 && $current < $self->{max}) {
         return Stream->of(Value->new($context));
     }
 
@@ -110,7 +111,7 @@ sub shrink ($self, $current, $context) {
 }
 
 sub integer (@args) {
-    my $c   = parse_options('fc->integer', [qw(min max)], \@args);
+    my $c   = parse_options('fc->integer', [ qw(min max) ], \@args);
     my $min = $c->{min} // -0x80000000;
     my $max = $c->{max} // 0x7fffffff;
     fail('fc->integer minimum value should be an integer') unless is_integer($min + 0);
@@ -132,6 +133,7 @@ sub nat (@args) {
 }
 
 sub max_safe_integer () { __PACKAGE__->new(-MAX_SAFE_INTEGER, MAX_SAFE_INTEGER) }
+
 sub max_safe_nat () { __PACKAGE__->new(0, MAX_SAFE_INTEGER) }
 
 1;

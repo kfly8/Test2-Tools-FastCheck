@@ -23,7 +23,9 @@ sub is_arbitrary ($v) {
 }
 
 sub generate ($self, $mrng, $bias_factor) { die ref($self) . " must implement generate\n" }
+
 sub can_shrink_without_context ($self, $value) { !!0 }
+
 sub shrink ($self, $value, $context) { Test2::Tools::FastCheck::Stream->nil }
 
 sub filter ($self, $refinement) {
@@ -75,7 +77,7 @@ sub shrink ($self, $value, $context) {
     my $from_chained = $context->{chained_arbitrary}->shrink($value, $context->{chained_context})
         ->map(sub ($dst) {
             my %new_context =
-            (%$context, chained_context => $dst->context, stopped_for_original => !!1);
+                (%$context, chained_context => $dst->context, stopped_for_original => !!1);
             return Test2::Tools::FastCheck::Value->new($dst->value_, \%new_context);
         });
 
@@ -155,8 +157,7 @@ sub shrink ($self, $value, $context) {
 
     if (ref $context eq 'HASH'
         && exists $context->{original_value}
-        && exists $context->{original_context})
-    {
+        && exists $context->{original_context}) {
         $source = $self->{arb}->shrink($context->{original_value}, $context->{original_context});
     } elsif ($self->{unmapper}) {
         $source = $self->{arb}->shrink(scalar $self->{unmapper}->($value), undef);
@@ -164,9 +165,7 @@ sub shrink ($self, $value, $context) {
         return Test2::Tools::FastCheck::Stream->nil;
     }
 
-    return $source->map(sub ($v) {
-        _value_mapper($v, $mapper);
-    });
+    return $source->map(sub ($v) { _value_mapper($v, $mapper) });
 }
 
 package Test2::Tools::FastCheck::Arbitrary::Filter;
@@ -188,9 +187,7 @@ sub can_shrink_without_context ($self, $value) {
 
 sub shrink ($self, $value, $context) {
     my $refinement = $self->{refinement};
-    return $self->{arb}->shrink($value, $context)->filter(sub ($v) {
-        $refinement->($v->value);
-    });
+    return $self->{arb}->shrink($value, $context)->filter(sub ($v) { $refinement->($v->value) });
 }
 
 1;

@@ -12,7 +12,9 @@ use Test2::Tools::FastCheck::Util qw(same_value);
 
 our @EXPORT_OK = qw(clone);
 
-BEGIN { *import = \&Exporter::import }
+BEGIN {
+    *import = \&Exporter::import
+}
 
 # Several times the same value, generated independently: the instances differ
 sub clone ($arb, $num_values) { bless { arb => $arb, num_values => $num_values }, __PACKAGE__ }
@@ -22,7 +24,7 @@ sub _wrapper (@items) { Test2::Tools::FastCheck::Arbitrary::Tuple::_to_value(@it
 sub generate ($self, $mrng, $bias_factor) {
     my $last = $self->{num_values} - 1;
     return _wrapper(map { $self->{arb}->generate($_ == $last ? $mrng : $mrng->clone, $bias_factor) }
-            0 .. $last);
+        0 .. $last);
 }
 
 sub can_shrink_without_context ($self, $value) {

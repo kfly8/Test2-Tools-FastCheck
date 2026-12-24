@@ -21,13 +21,13 @@ subtest func => sub {
     my ($f) = fc->sample(fc->func(fc->constant('out')), seed => 1, num_runs => 1);
     is $f->(1, [2]), 'out', 'returns a value from the arbitrary';
     like fc->stringify($f),
-        qr/\Asub \(\@args\) \{\n  # With hash and stringify coming from fc\n  # \[1,\[2\]\] => "out"\n/,
-        'prints the calls';
+         qr/\Asub \(\@args\) \{\n  # With hash and stringify coming from fc\n  # \[1,\[2\]\] => "out"\n/,
+         'prints the calls';
 
     my $code =
-        fc->stringify($f) =~ s/hash\(/fc->hash(/gr =~ s/stringify\(\\/fc->stringify(\\/gr;
+            fc->stringify($f) =~ s/hash\(/fc->hash(/gr =~ s/stringify\(\\/fc->stringify(\\/gr;
     is eval("use v5.36; $code")->(5), 'out', 'the printed function can be evaluated'
-        or diag "$@\n$code";
+       or diag "$@\n$code";
     is ref($f), 'Test2::Tools::FastCheck::Callable', 'class';
 };
 
@@ -80,17 +80,17 @@ subtest gen => sub {
 
     is [ $details->{counterexample}[0]->values ], [ 10, 'a' ], 'shrunk';
     is fc->stringify($details->{counterexample}), '[[10,"a"]]',
-        'printed as the list of the produced values';
+       'printed as the list of the produced values';
     like dies {
         fc->assert(fc->property(fc->gen, sub ($g) { $g->(fc->nat, 3) }), seed => 1)
     }, qr/No arguments expected when passing an arbitrary/, 'misuse';
 
-    my ($g)    = fc->sample(fc->gen, seed => 3, num_runs => 1);
+    my ($g) = fc->sample(fc->gen, seed => 3, num_runs => 1);
     my @values = map { $g->(nat => 1000) } 1 .. 5;
     my $clone  = fc->clone_if_needed($g);
 
     is [ map { $clone->(nat => 1000) } 1 .. 5 ], \@values,
-        'a clone starts again from the beginning';
+       'a clone starts again from the beginning';
 };
 
 sub My::Test::text_of ($char, $max) { fc->string(unit => fc->constant($char), max_length => $max) }
@@ -114,7 +114,7 @@ subtest iterator => sub {
     is [ $clone->take(3) ], \@first, 'the clone emits the same values';
 
     my ($infinite) = fc->sample(
-        fc->iterator(fc->nat(9), min_length => 9**9**9, no_history => 1),
+        fc->iterator(fc->nat(9), min_length => 9 ** 9 ** 9, no_history => 1),
         seed     => 1,
         num_runs => 1
     );
@@ -164,8 +164,8 @@ subtest 'stateful values' => sub {
         is $reused, 0, "$name: fresh values";
         is $details->{counterexample}[1], 3, "$name: shrunk";
         is $get->($details->{counterexample}[0])->size, 1,
-            "$name: the counterexample has been left as is"
-            if $name ne 'option';
+           "$name: the counterexample has been left as is"
+                if $name ne 'option';
     }
 
     like dies {

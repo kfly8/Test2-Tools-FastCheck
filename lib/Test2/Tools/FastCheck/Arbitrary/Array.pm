@@ -24,7 +24,9 @@ use Test2::Tools::FastCheck::Value qw(clone_if_needed has_clone_method set_clone
 
 our @EXPORT_OK = qw(array unique_array sparse_array array_with_slices);
 
-BEGIN { *import = \&Exporter::import }
+BEGIN {
+    *import = \&Exporter::import
+}
 
 use constant {
     Value  => 'Test2::Tools::FastCheck::Value',
@@ -34,7 +36,7 @@ use constant {
 # Named parameters: arb, min_length, max_generated_length, max_length,
 # depth_identifier, depth_bias, set_builder, custom_slices
 sub new ($class, %args) {
-    my ($min_length, $max_generated_length) = @args{qw(min_length max_generated_length)};
+    my ($min_length, $max_generated_length) = @args{ qw(min_length max_generated_length) };
 
     my $biased_max_length =
         $min_length == $max_generated_length
@@ -69,7 +71,7 @@ sub _make_it_cloneable ($vs, $items) {
 sub _generate_n_items_no_duplicates ($self, $n, $mrng, $bias_factor_items) {
     my $num_skipped_in_row = 0;
     my $set                = $self->{set_builder}->();
-    my $generator =
+    my $generator          =
         _sliced_generator($self->{arb}, $mrng, $self->{custom_slices}, $bias_factor_items);
 
     # Give up after too many duplicates: the arbitrary may not have enough values
@@ -92,7 +94,7 @@ sub _generate_n_items ($self, $n, $mrng, $bias_factor_items) {
 }
 
 sub _safe_generate_n_items ($self, $n, $mrng, $bias_factor_items) {
-    my $method = $self->{set_builder} ? '_generate_n_items_no_duplicates' : '_generate_n_items';
+    my $method       = $self->{set_builder} ? '_generate_n_items_no_duplicates' : '_generate_n_items';
     my $depth_impact = max(0, $n - $self->{biased_max_length});
 
     # Restores the depth even if the generation throws
@@ -121,7 +123,7 @@ sub _wrapper ($self, $items_raw, $shrunk_once, $items_raw_length_context, $start
 sub _depth_benefit ($self) {
     my $depth = $self->{depth_context}{depth};
     return 0 if $depth <= 0 || $self->{depth_bias} <= 0;
-    return min(int((1 + $self->{depth_bias})**$depth) - 1, MAX_SAFE_INTEGER);
+    return min(int((1 + $self->{depth_bias}) ** $depth) - 1, MAX_SAFE_INTEGER);
 }
 
 sub generate ($self, $mrng, $bias_factor) {
@@ -272,9 +274,7 @@ sub _shrink_impl ($self, $value, $context) {
 
 sub shrink ($self, $value, $context) {
     return $self->_shrink_impl($value, $context)
-        ->map(sub ($c) {
-            $self->_wrapper($c->[0], !!1, $c->[1], $c->[2]);
-        });
+        ->map(sub ($c) { $self->_wrapper($c->[0], !!1, $c->[1], $c->[2]) });
 }
 
 my @ARRAY_CONSTRAINTS = qw(min_length max_length size depth_identifier);
@@ -315,7 +315,7 @@ sub array_with_slices ($arb, $custom_slices, @args) {
 }
 
 sub _set_builder_for ($c) {
-    my $selector   = $c->{selector} // sub ($v) { $v };
+    my $selector   = $c->{selector}   // sub ($v) { $v };
     my $comparator = $c->{comparator} // 'SameValue';
 
     if (ref $comparator eq 'CODE') {
@@ -335,9 +335,7 @@ sub unique_array ($arb, @args) {
     my $min_length = $c->{min_length} // 0;
     return $array_arb if $min_length == 0;
 
-    return $array_arb->filter(sub ($tab) {
-        @$tab >= $min_length;
-    });
+    return $array_arb->filter(sub ($tab) { @$tab >= $min_length });
 }
 
 # Arrays having holes: indexes for which exists($array->[$index]) is false
@@ -352,7 +350,7 @@ sub sparse_array ($arb, @args) {
 
     my $size             = $c->{size};
     my $min_num_elements = $c->{min_num_elements} // 0;
-    my $max_length       = $c->{max_length} // MAX_LENGTH_UPPER_BOUND;
+    my $max_length       = $c->{max_length}       // MAX_LENGTH_UPPER_BOUND;
     my $max_num_elements = $c->{max_num_elements} // $max_length;
     my $no_trailing_hole = $c->{no_trailing_hole};
 
@@ -413,7 +411,7 @@ sub sparse_array ($arb, @args) {
 
             my @longer;
             exists $sparse->[$_] and $longer[$_] = $sparse->[$_] for 0 .. $#$sparse;
-            $#longer = $target_length - 1;
+            $#longer                             = $target_length - 1;
 
             return \@longer;
         },
@@ -435,8 +433,8 @@ sub _sliced_generator ($arb, $mrng, $slices, $bias_factor) {
         mrng         => $mrng,
         slices       => $slices,
         bias_factor  => $bias_factor,
-        active_slice =>  0,
-        next_index   =>  0,
+        active_slice => 0,
+        next_index   => 0,
         last_index   => -1,
     }, $class;
 }
@@ -444,12 +442,13 @@ sub _sliced_generator ($arb, $mrng, $slices, $bias_factor) {
 package Test2::Tools::FastCheck::NoopSlicedGenerator;
 
 sub attempt_exact ($self, $n) { return }
+
 sub next ($self) { $self->{arb}->generate($self->{mrng}, $self->{bias_factor}) }
 
 package Test2::Tools::FastCheck::SliceBasedGenerator;
 
 sub attempt_exact ($self, $target_length) {
-    my ($mrng, $slices) = @$self{qw(mrng slices)};
+    my ($mrng, $slices) = @$self{ qw(mrng slices) };
     return unless $target_length != 0 && $mrng->next_int(1, $self->{bias_factor}) == 1;
 
     my @eligible = grep { @{ $slices->[$_] } == $target_length } 0 .. $#$slices;
@@ -463,11 +462,12 @@ sub attempt_exact ($self, $target_length) {
 }
 
 sub next ($self) {
-    my ($mrng, $slices, $bias_factor) = @$self{qw(mrng slices bias_factor)};
+    my ($mrng, $slices, $bias_factor) = @$self{ qw(mrng slices bias_factor) };
 
     if ($self->{next_index} <= $self->{last_index}) {
         return Test2::Tools::FastCheck::Value->new(
-            $slices->[ $self->{active_slice} ][ $self->{next_index}++ ]);
+            $slices->[ $self->{active_slice} ][ $self->{next_index}++ ]
+        );
     }
 
     return $self->{arb}->generate($mrng, $bias_factor) if $mrng->next_int(1, $bias_factor) != 1;
@@ -483,7 +483,7 @@ sub next ($self) {
 
     my $a = $mrng->next_int(0, $#$slice);
     my $b = $mrng->next_int(0, $#$slice);
-    ($a, $b) = ($b, $a) if $a > $b;
+    ($a, $b)            = ($b, $a) if $a > $b;
     $self->{next_index} = $a + 1;
     $self->{last_index} = $b;
 
@@ -517,13 +517,14 @@ sub try_add ($self, $value) {
 }
 
 sub size ($self) { scalar @{ $self->{data} } }
+
 sub get_data ($self) { $self->{data} }
 
 package Test2::Tools::FastCheck::CustomEqualSet;
 
 sub new ($class, $selector, $is_equal) {
     return bless { selector => $selector, is_equal => $is_equal, selected => [], data => [] },
-        $class;
+          $class;
 }
 
 sub try_add ($self, $value) {
@@ -540,6 +541,7 @@ sub try_add ($self, $value) {
 }
 
 sub size ($self) { scalar @{ $self->{data} } }
+
 sub get_data ($self) { $self->{data} }
 
 1;

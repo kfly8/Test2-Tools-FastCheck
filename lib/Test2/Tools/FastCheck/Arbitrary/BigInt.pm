@@ -20,7 +20,9 @@ use Test2::Tools::FastCheck::Value;
 
 our @EXPORT_OK = qw(big_int int64);
 
-BEGIN { *import = \&Exporter::import }
+BEGIN {
+    *import = \&Exporter::import
+}
 
 use constant {
     Value  => 'Test2::Tools::FastCheck::Value',
@@ -38,7 +40,7 @@ sub generate ($self, $mrng, $bias_factor) {
 }
 
 sub _compute_generate_range ($self, $mrng, $bias_factor) {
-    return [ @$self{qw(min max)} ]
+    return [ @$self{ qw(min max) } ]
         if !defined $bias_factor || $mrng->next_int(1, $bias_factor) != 1;
 
     my @ranges = bias_numeric_range($self->{min}, $self->{max}, \&_log_like);
@@ -64,8 +66,7 @@ sub shrink ($self, $current, $context) {
         if $context != 0 && ($current > 0 && $context < 0 || $current < 0 && $context > 0);
 
     if ($current > 0 && $current == $context + 1 && $current > $self->{min}
-        || $current < 0 && $current == $context - 1 && $current < $self->{max})
-    {
+        || $current < 0 && $current == $context - 1 && $current < $self->{max}) {
         return Stream->of(Value->new($context));
     }
 
@@ -103,10 +104,10 @@ sub big_int (@args) {
     if (@args == 2 && (ref $args[0] || $args[0] =~ /\A[-+]?[0-9]/)) {
         $c = { min => $args[0], max => $args[1] };
     } else {
-        $c = parse_options('fc->big_int', [qw(min max)], \@args);
+        $c = parse_options('fc->big_int', [ qw(min max) ], \@args);
     }
 
-    my ($min, $max) = map { defined $_ ? Math::BigInt->new("$_") : undef } @$c{qw(min max)};
+    my ($min, $max) = map { defined $_ ? Math::BigInt->new("$_") : undef } @$c{ qw(min max) };
 
     for my $bound (grep { defined } $min, $max) {
         fail('fc->big_int expects min and max to be integers') if $bound->is_nan || $bound->is_inf;

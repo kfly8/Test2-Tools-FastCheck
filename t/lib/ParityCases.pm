@@ -64,12 +64,12 @@ sub parity_cases () {
     return (
         integer                => sub { fc->integer },
         'integer 0..0'         => sub { _int(0, 0) },
-        'integer 1..2**32'     => sub { _int(1, 2**32) },
+        'integer 1..2**32'     => sub { _int(1, 2 ** 32) },
         'integer -5..10'       => sub { _int(-5, 10) },
         'integer 100..5000'    => sub { _int(100, 5000) },
         'integer -5000..-100'  => sub { _int(-5000, -100) },
         'integer safe'         => sub { _int(-MAX_SAFE_INTEGER, MAX_SAFE_INTEGER) },
-        'integer 2**40..2**45' => sub { _int(2**40, 2**45) },
+        'integer 2**40..2**45' => sub { _int(2 ** 40, 2 ** 45) },
         nat                    => sub { fc->nat },
         'nat 1000'             => sub { fc->nat(1000) },
         max_safe_integer       => sub { fc->max_safe_integer },
@@ -77,7 +77,7 @@ sub parity_cases () {
         big_int                => sub { fc->big_int },
         'big_int min'          => sub { fc->big_int(min => $big->(16)) },
         'big_int max'          => sub { fc->big_int(max => $big->(64)) },
-        'big_int min max'      => sub { fc->big_int(min => $big->(16), max  => $big->(64)) },
+        'big_int min max'      => sub { fc->big_int(min => $big->(16), max => $big->(64)) },
         'big_int negative'     => sub { fc->big_int(min => -$big->(80), max => -5) },
         'big_int small'        => sub { fc->big_int(-3, 12) },
         boolean                => sub { fc->boolean },
@@ -90,14 +90,10 @@ sub parity_cases () {
             );
         },
         filter => sub {
-            fc->nat->filter(sub ($n) {
-                $n % 3 != 0;
-            });
+            fc->nat->filter(sub ($n) { $n % 3 != 0 });
         },
         map => sub {
-            fc->nat->map(sub ($n) {
-                "$n";
-            });
+            fc->nat->map(sub ($n) { "$n" });
         },
         'map unmapper' => sub {
             fc->nat->map(
@@ -109,20 +105,17 @@ sub parity_cases () {
             );
         },
         chain => sub {
-            fc->nat(20)->chain(sub ($n) {
-                fc->clone(fc->nat($n), $n);
-            });
+            fc->nat(20)->chain(sub ($n) { fc->clone(fc->nat($n), $n) });
         },
         'chain array' => sub {
             fc->nat(5)
                 ->chain(
-                    sub ($n) { fc->array(fc->nat(100), min_length => $n, max_length => $n + 3) });
+                    sub ($n) { fc->array(fc->nat(100), min_length => $n, max_length => $n + 3) }
+                );
         },
         chain_until => sub {
             fc->chain_until(
-                fc->nat->map(sub ($n) {
-                    [$n]
-                }),
+                fc->nat->map(sub ($n) { [$n] }),
                 \&_append
             );
         },
@@ -164,8 +157,8 @@ sub parity_cases () {
                 };
             })->{tree};
         },
-        'letrec max_depth'  => sub { _tree_of(with_cross_shrink => 1, max_depth  => 2) },
-        'letrec depth_size' => sub { _tree_of(with_cross_shrink => 1, depth_size => 'small') },
+        'letrec max_depth'         => sub { _tree_of(with_cross_shrink => 1, max_depth => 2) },
+        'letrec depth_size'        => sub { _tree_of(with_cross_shrink => 1, depth_size => 'small') },
         'letrec depth_size xsmall' => sub { _tree_of(depth_size => 'xsmall') },
         'letrec depth_size number' => sub { _tree_of(depth_size => 3, max_depth => 5) },
         'letrec depth_identifier'  => sub {
@@ -186,19 +179,17 @@ sub parity_cases () {
                 $n <= 1 ? fc->nat(9) : fc->oneof(fc->nat(9), $node->($n));
             });
 
-            $node = fc->memo(sub ($n) {
-                $n <= 1 ? fc->nat(9) : fc->tuple($tree->(), $tree->());
-            });
+            $node = fc->memo(sub ($n) { $n <= 1 ? fc->nat(9) : fc->tuple($tree->(), $tree->()) });
 
             return $tree->(4);
         },
         array                   => sub { fc->array(fc->nat) },
         'array lengths'         => sub { fc->array(fc->integer, min_length => 2, max_length => 5) },
-        'array max_length'      => sub { fc->array(fc->nat, max_length     => 30) },
-        'array xsmall'          => sub { fc->array(fc->nat, size           => 'xsmall') },
-        'array medium'          => sub { fc->array(fc->nat(9), size        => 'medium') },
-        'array +1'              => sub { fc->array(fc->nat(9), size        => '+1') },
-        'array size max'        => sub { fc->array(fc->nat(9), max_length  => 40, size => 'max') },
+        'array max_length'      => sub { fc->array(fc->nat, max_length => 30) },
+        'array xsmall'          => sub { fc->array(fc->nat, size => 'xsmall') },
+        'array medium'          => sub { fc->array(fc->nat(9), size => 'medium') },
+        'array +1'              => sub { fc->array(fc->nat(9), size => '+1') },
+        'array size max'        => sub { fc->array(fc->nat(9), max_length => 40, size => 'max') },
         'array of arrays'       => sub { fc->array(fc->array(fc->string)) },
         unique_array            => sub { fc->unique_array(fc->nat) },
         'unique_array narrow'   => sub { fc->unique_array(fc->nat(6), min_length => 3) },
@@ -242,15 +233,15 @@ sub parity_cases () {
         'shuffled_subarray full'    => sub { fc->shuffled_subarray([ 1 .. 6 ], min_length => 6) },
         string                      => sub { fc->string },
         'string lengths'            => sub { fc->string(min_length => 3, max_length => 8) },
-        'string grapheme'           => sub { fc->string(unit       => 'grapheme') },
-        'string grapheme-composite' => sub { fc->string(unit       => 'grapheme-composite') },
-        'string binary'             => sub { fc->string(unit       => 'binary') },
-        'string binary-ascii'       => sub { fc->string(unit       => 'binary-ascii') },
-        'string custom unit'    => sub { fc->string(unit => fc->constant_from('ab', 'c', 'bc')) },
-        'string medium'         => sub { fc->string(size => 'medium') },
-        base64_string           => sub { fc->base64_string },
-        'base64_string lengths' => sub { fc->base64_string(min_length => 5, max_length => 17) },
-        mixed_case              =>
+        'string grapheme'           => sub { fc->string(unit => 'grapheme') },
+        'string grapheme-composite' => sub { fc->string(unit => 'grapheme-composite') },
+        'string binary'             => sub { fc->string(unit => 'binary') },
+        'string binary-ascii'       => sub { fc->string(unit => 'binary-ascii') },
+        'string custom unit'        => sub { fc->string(unit => fc->constant_from('ab', 'c', 'bc')) },
+        'string medium'             => sub { fc->string(size => 'medium') },
+        base64_string               => sub { fc->base64_string },
+        'base64_string lengths'     => sub { fc->base64_string(min_length => 5, max_length => 17) },
+        mixed_case                  =>
             sub { fc->mixed_case(fc->constant('cCbAabBAcaBCcCACcABaCAaAabBACaBcBb')) },
         'mixed_case string' =>
             sub { fc->mixed_case(fc->string(unit => fc->constant_from('a', 'b', 'c'))) },
@@ -264,7 +255,7 @@ sub parity_cases () {
         },
         lorem             => sub { fc->lorem },
         'lorem max_count' => sub { fc->lorem(max_count => 3) },
-        'lorem sentences' => sub { fc->lorem(mode      => 'sentences') },
+        'lorem sentences' => sub { fc->lorem(mode => 'sentences') },
         double            => sub { fc->double },
         'double -1..1'    => sub { fc->double(min => -1, max => 1) },
         'double below -0' =>
@@ -274,11 +265,11 @@ sub parity_cases () {
             fc->double(min => 0, max => 1, min_excluded => 1, max_excluded => 1, no_nan => 1);
         },
         'double finite'           => sub { fc->double(no_default_infinity => 1, no_nan => 1) },
-        'double no_integer'       => sub { fc->double(no_integer          => 1) },
+        'double no_integer'       => sub { fc->double(no_integer => 1) },
         'double no_integer range' =>
             sub { fc->double(no_integer => 1, min => -10, max => 1e300) },
         float                  => sub { fc->float },
-        'float 0..1'           => sub { fc->float(min        => 0, max => 1, no_nan => 1) },
+        'float 0..1'           => sub { fc->float(min => 0, max => 1, no_nan => 1) },
         'float no_integer'     => sub { fc->float(no_integer => 1, no_default_infinity => 1) },
         uuid                   => sub { fc->uuid },
         'uuid 4'               => sub { fc->uuid(version => 4) },
@@ -374,12 +365,14 @@ sub parity_cases () {
         ],
         'gen in array' => [
             sub { fc->array(fc->gen, max_length => 3) },
-            sub ($gs) { [
-                map {
-                    my $g = $_;
-                    [ $g->('nat'), $g->('nat', 9) ]
-                } @$gs
-            ] },
+            sub ($gs) {
+                [
+                    map {
+                        my $g = $_;
+                        [ $g->('nat'), $g->('nat', 9) ]
+                    } @$gs
+                ]
+            },
         ],
         'context in tuple' => [
             sub { fc->tuple(fc->context, fc->nat) },
@@ -441,7 +434,7 @@ sub parity_cases () {
             sub {
                 fc->entity_graph(
                     [
-                        user    => { id  => fc->nat(9) },
+                        user    => { id => fc->nat(9) },
                         profile => { bio => fc->string(size => 'xsmall') }
                     ],
                     [
@@ -456,11 +449,11 @@ sub parity_cases () {
             },
             \&_graph_view
         ],
-        're email'            => sub { fc->string_matching($email) },
-        're email max_length' => sub { fc->string_matching($email, max_length => 10) },
-        're unanchored'       => sub { fc->string_matching(qr/foo|b[^x]r|(?:z{2,3}y?)*/) },
-        're escapes' => sub { fc->string_matching(qr/^\d+\s\w\W\D\S.\x41\x{1f431}\n[^\d\s]$/) },
-        're groups'  => sub { fc->string_matching(qr/^(a|b(?:c|)|(?<n>d+)){1,4}?$/) },
+        're email'             => sub { fc->string_matching($email) },
+        're email max_length'  => sub { fc->string_matching($email, max_length => 10) },
+        're unanchored'        => sub { fc->string_matching(qr/foo|b[^x]r|(?:z{2,3}y?)*/) },
+        're escapes'           => sub { fc->string_matching(qr/^\d+\s\w\W\D\S.\x41\x{1f431}\n[^\d\s]$/) },
+        're groups'            => sub { fc->string_matching(qr/^(a|b(?:c|)|(?<n>d+)){1,4}?$/) },
         're groups max_length' =>
             sub { fc->string_matching(qr/^(a|bb(?:c|)|(?<n>d+)){1,4}x{2,}y?$/, max_length => 9) },
         're property' =>

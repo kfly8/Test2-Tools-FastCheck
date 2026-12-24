@@ -17,8 +17,14 @@ Read [PORTING.md](PORTING.md) before changing anything under `lib/`.
 
 ## Layout
 
-`perltidy` decides of everything but the paragraphs: it keeps the blank lines, and only adds the
-ones before `if`, `for`, `while`... Separate by a blank line:
+[Camello](https://github.com/motemen/Camello) 0.2.5 decides of the indentation, the spaces and the
+alignment. The CI runs this very version: format everything again when changing it. The line breaks
+and the blank lines are up to the author, Camello keeps them.
+
+Break the lines at 100 characters. Keep the callbacks on the line of the call (`foo(sub {`), and
+do not break the line between a function called without parentheses and its arguments:
+`property 'name' => [ ... ], sub ($x) {`, `push @list, {`. Lists laid out by hand go between
+`#<<<` and `#>>>`. Separate by a blank line:
 
 - the checks at the start of a function (`return ... unless ...`, `fail(...) if ...`) from the rest,
 - the preparation of the variables from what makes use of them,
@@ -34,7 +40,7 @@ does not fit on the line of a pair (`key => $x ? ... : ...`), give it a name fir
 prove -l t/parity.t                              # comparison with fast-check, 10 seconds
 PARITY_ONLY="array,ip v6" prove -l t/parity.t    # only some of its cases
 prove -l t                                       # everything
-perltidy -b $(git ls-files '*.pm' '*.t')         # layout, checked by the CI
+camello format lib t && camello check lib t      # layout and lint, checked by the CI
 cd author/parity && npm install && npm run generate    # records the fixtures again
 ```
 

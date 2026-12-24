@@ -13,20 +13,20 @@ subtest 'shrinkable without context' => sub {
     my %expected = (
         domain => [
             fc->domain,
-            [qw(a.com xm--a.com a-b.co.jp)],
+            [ qw(a.com xm--a.com a-b.co.jp) ],
             [ qw(xn--a.com a.xn--b.com -a.com a-.com a A.com), 'a' x 64 . '.com', undef, [] ]
         ],
         ip_v4 =>
-            [ fc->ip_v4, [qw(0.0.0.0 255.1.2.3)], [qw(256.0.0.0 01.0.0.0 1.2.3 1.2.3.4.5)] ],
+            [ fc->ip_v4, [ qw(0.0.0.0 255.1.2.3) ], [ qw(256.0.0.0 01.0.0.0 1.2.3 1.2.3.4.5) ] ],
         ip_v6 => [
             fc->ip_v6,
-            [qw(:: ::1 1:2:3:4:5:6:7:8 ::1.2.3.4)],
+            [ qw(:: ::1 1:2:3:4:5:6:7:8 ::1.2.3.4) ],
             [ qw(1:2:3 1::2::3 g::), '1:2:3:4:5:6:7:8:9' ]
         ],
         uuid => [
             fc->uuid(version => 4),
             ['00000000-0000-4000-8000-000000000000'],
-            [qw(00000000-0000-1000-8000-000000000000 00000000-0000-4000-7000-000000000000 0)]
+            [ qw(00000000-0000-1000-8000-000000000000 00000000-0000-4000-7000-000000000000 0) ]
         ],
         integer => [
             fc->integer(min => -5, max => 5),
@@ -46,9 +46,9 @@ subtest 'shrinkable without context' => sub {
     for my $name (sort keys %expected) {
         my ($arb, $accepted, $rejected) = @{ $expected{$name} };
         ok $arb->can_shrink_without_context($_), "$name accepts " . fc->stringify($_)
-            for @$accepted;
+                for @$accepted;
         ok !$arb->can_shrink_without_context($_), "$name rejects " . fc->stringify($_)
-            for @$rejected;
+                for @$rejected;
     }
 };
 
@@ -56,9 +56,9 @@ subtest 'types of the values' => sub {
     use builtin qw(created_as_number is_bool);
     no warnings 'experimental::builtin';
     ok !(grep { !created_as_number($_) } fc->sample($_, 50)), 'numbers'
-        for fc->nat, fc->double, fc->max_safe_integer;
+            for fc->nat, fc->double, fc->max_safe_integer;
     ok !(grep { created_as_number($_) } fc->sample($_, 50)), 'strings'
-        for fc->string, fc->uuid, fc->string_matching(qr/^\d+$/);
+            for fc->string, fc->uuid, fc->string_matching(qr/^\d+$/);
     ok !(grep { !is_bool($_) } fc->sample(fc->boolean, 50)), 'booleans';
     isa_ok $_, 'Math::BigInt' for fc->sample(fc->big_int, 3);
 };
@@ -107,18 +107,18 @@ subtest json => sub {
 
 subtest record => sub {
     my ($all) = fc->sample(fc->record({ x => fc->nat, y => fc->nat }), 1);
-    is [ sort keys %$all ], [qw(x y)], 'all the keys are required by default';
+    is [ sort keys %$all ], [ qw(x y) ], 'all the keys are required by default';
 
     my @partial =
-        fc->sample(fc->record({ x => fc->nat, y => fc->nat }, required_keys => []), 200);
+            fc->sample(fc->record({ x => fc->nat, y => fc->nat }, required_keys => []), 200);
     is scalar(uniq(map { join ',', sort keys %$_ } @partial)), 4, 'with optional keys';
 
     my @args    = (seed => 3, num_runs => 20);
     my $as_text = sub ($arb) { [ map { fc->stringify($_) } fc->sample($arb, @args) ] };
 
     is $as_text->(fc->record({ b => fc->nat, a => fc->string })),
-        $as_text->(fc->record([ a => fc->string, b => fc->nat ])),
-        'the keys of a hash are sorted';
+       $as_text->(fc->record([ a => fc->string, b => fc->nat ])),
+       'the keys of a hash are sorted';
 };
 
 subtest depth => sub {
@@ -141,7 +141,7 @@ subtest depth => sub {
     };
 
     ok $average->($tree->(depth_size => 'xsmall')) <
-        $average->($tree->(depth_size => 'large', max_depth => 8)), 'depth_size';
+       $average->($tree->(depth_size => 'large', max_depth => 8)), 'depth_size';
     is $average->($tree->(max_depth => 0)), 1, 'max_depth';
 
     my $identifier = fc->create_depth_identifier;
@@ -154,9 +154,7 @@ subtest 'errors while generating leave the depth untouched' => sub {
     my $identifier = fc->create_depth_identifier;
 
     my $broken = fc->array(
-        fc->nat->map(sub ($n) {
-            die "broken\n";
-        }),
+        fc->nat->map(sub ($n) { die "broken\n" }),
         depth_identifier => $identifier,
         min_length       => 9,
         max_length       => 9
@@ -187,15 +185,13 @@ subtest pre => sub {
     );
 
     ok $details->{counterexample}[0] % 2
-        && $details->{counterexample}[0] >= 50
-        && $details->{num_skips}, 'can be propagated by the code of the user';
+       && $details->{counterexample}[0] >= 50
+       && $details->{num_skips}, 'can be propagated by the code of the user';
 };
 
 subtest chain => sub {
     my $arb = fc->integer(min => 1, max => 100)
-        ->chain(sub ($n) {
-            fc->array(fc->constant($n), min_length => $n, max_length => $n);
-        });
+            ->chain(sub ($n) { fc->array(fc->constant($n), min_length => $n, max_length => $n) });
 
     my $details = fc->check(fc->property($arb, sub ($xs) { @$xs < 5 }), seed => 1);
     is $details->{counterexample}, [ [ (5) x 5 ] ], 'shrinks the source';
@@ -206,17 +202,15 @@ subtest Stream => sub {
     is [ $class->nil->to_list ], [], 'nil';
 
     is [
-        $class->of(1 .. 5)->map(sub ($n) {
-            $n * 2;
-        })->filter(sub ($n) {
+        $class->of(1 .. 5)->map(sub ($n) { $n * 2 })->filter(sub ($n) {
             $n > 2;
         })->drop(1)->take(2)->to_list
-        ],
-        [ 6, 8 ], 'operations';
+    ],
+       [ 6, 8 ], 'operations';
 
     is [ $class->of(1)->drop(3)->to_list ], [], 'drop too many';
     is [ $class->join_all($class->of(1), $class->nil, $class->of(2, 3))->to_list ], [ 1 .. 3 ],
-        'join_all';
+       'join_all';
 
     my $called = 0;
     my $lazy   = $class->lazy(sub {

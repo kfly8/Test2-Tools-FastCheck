@@ -20,7 +20,7 @@ our @EXPORT_OK = qw(string_matching parse_regex);
 
 # Same order as the original: it has an impact on the generated values
 my @WORD_CHARS  = ('a' .. 'z', 'A' .. 'Z', (map { "$_" } 0 .. 9), '_');
-my @DIGIT_CHARS = map { "$_" } 0 .. 9;                                    # strings, not numbers
+my @DIGIT_CHARS = map { "$_" } 0 .. 9;    # strings, not numbers
 my @SPACE_CHARS = (' ', "\t", "\r", "\n", "\x0b", "\f");
 
 my %CHARS_OF = (
@@ -65,7 +65,7 @@ sub _apply_flags ($flags, $spec) {
     %flags = () if $spec =~ s/\A\^//;
 
     my ($on, $off) = split /-/, $spec, 2;
-    ++$flags{$_} for split //, $on // '';
+    ++$flags{$_} for split //, $on       // '';
     delete $flags{$_} for split //, $off // '';
     _unsupported("the flag $_") for grep { $flags{$_} } qw(i l);
 
@@ -106,7 +106,7 @@ sub _parse_sequence ($p, $flags_ref) {
             _unsupported('possessive quantifiers') if $p->{text} =~ /\G\+/gc;
             $p->{text} =~ /\G\?/gc;    # lazy or not, the matched strings are the same
             push @nodes,
-                { type => 'repetition', from => $from, to => $to, expression => pop @nodes };
+                 { type => 'repetition', from => $from, to => $to, expression => pop @nodes };
             next;
         }
 
@@ -140,15 +140,18 @@ sub _parse_atom ($p, $flags) {
         my $inner_flags = $flags;
 
         if ($p->{text} =~ /\G\?/gc) {
-            if ($p->{text} =~ /\G(?:P?<([A-Za-z_]\w*)>|'([A-Za-z_]\w*)')/gc) { }    # named group
-            elsif ($p->{text} =~ /\G\|/gc) { }                                      # branch reset
-            elsif ($p->{text} =~ /\G(\^?[a-z]*(?:-[a-z]+)?):/gc) {
+            if ($p->{text} =~ /\G(?:P?<([A-Za-z_]\w*)>|'([A-Za-z_]\w*)')/gc) {
+                # named group
+            } elsif ($p->{text} =~ /\G\|/gc) {
+                # branch reset
+            } elsif ($p->{text} =~ /\G(\^?[a-z]*(?:-[a-z]+)?):/gc) {
                 $inner_flags = _apply_flags($flags, $1);
             } elsif ($p->{text} =~ /\G<?[=!]/gc) {
                 _unsupported('lookaheads and lookbehinds');
             } else {
                 _unsupported(
-                    'the group starting by "(?' . substr($p->{text}, pos $p->{text}, 1) . '"');
+                    'the group starting by "(?' . substr($p->{text}, pos $p->{text}, 1) . '"'
+                );
             }
         }
 
@@ -202,7 +205,7 @@ sub _parse_class ($p, $flags) {
     my $negative = $p->{text} =~ /\G\^/gc;
     my (@nodes, $previous_was_dash);
 
-    for (my $first = !!1;; $first = !!0) {
+    for (my $first = !!1; ; $first = !!0) {
         if ($flags->{x} && $flags->{x} > 1) {
             $p->{text} =~ /\G[ \t]+/gc;
         }
@@ -230,8 +233,7 @@ sub _parse_class ($p, $flags) {
         if ($previous_was_dash
             && @nodes >= 2
             && $nodes[-2]{type} eq 'char'
-            && $node->{type} eq 'char')
-        {
+            && $node->{type} eq 'char') {
             my ($from) = splice @nodes, -2;
             $node = { type => 'range', from => ord $from->{symbol}, to => ord $node->{symbol} };
         }
@@ -335,7 +337,7 @@ sub _traverse_for_dot_star ($node, $flags, $is_first, $is_last, $has) {
     my $type = $node->{type};
 
     if ($type eq 'sequence') {
-        @$has{qw(start end)} = (1, 1);
+        @$has{ qw(start end) } = (1, 1);
         my $expressions = $node->{expressions};
 
         return {
@@ -354,10 +356,10 @@ sub _traverse_for_dot_star ($node, $flags, $is_first, $is_last, $has) {
     }
 
     if ($type eq 'disjunction') {
-        @$has{qw(start end)} = (1, 1);
+        @$has{ qw(start end) } = (1, 1);
         my ($left, $right) =
             map { defined $_ ? _add_missing_dot_star($_, $flags, $is_first, $is_last) : undef }
-            @$node{qw(left right)};
+            @$node{ qw(left right) };
 
         return { %$node, left => $left, right => $right };
     }
@@ -383,7 +385,7 @@ sub _clamp ($node, $max_length) {
     my $type = $node->{type};
 
     if ($type eq 'repetition') {
-        my ($from, $to) = @$node{qw(from to)};
+        my ($from, $to) = @$node{ qw(from to) };
         my $scaled_max_length = $from > 1 ? int($max_length / $from) : $max_length;
         my ($expression, $minimal) = _clamp($node->{expression}, $scaled_max_length);
 
@@ -426,7 +428,7 @@ sub _clamp ($node, $max_length) {
 
     if ($type eq 'disjunction') {
         my ($left, $right) =
-            map { [ defined $_ ? _clamp($_, $max_length) : (undef, 0) ] } @$node{qw(left right)};
+            map { [ defined $_ ? _clamp($_, $max_length) : (undef, 0) ] } @$node{ qw(left right) };
 
         if (!defined $node->{left} || !defined $node->{right}) {
             $_->[1] > $max_length and $_->[0] = undef for $left, $right;
@@ -458,17 +460,13 @@ sub _filtered_default_char ($accept) {
 sub _meta_to_arbitrary ($node) {
     my $value = $node->{value};
     return constant_from(@{ $CHARS_OF{$value} }) if $CHARS_OF{$value};
-    return _filtered_default_char(sub ($c) {
-        $c ne "\n";
-    })
+    return _filtered_default_char(sub ($c) { $c ne "\n" })
         if $value eq '\N' || $value eq '.' && !$node->{dot_all};
 
     return _default_char() if $value eq '.';
 
     my %forbidden = map { $_ => 1 } @{ $CHARS_OF{ lc $value } };
-    return _filtered_default_char(sub ($c) {
-        !$forbidden{$c};
-    });
+    return _filtered_default_char(sub ($c) { !$forbidden{$c} });
 }
 
 sub _to_arbitrary ($node, $constraints) {
@@ -479,7 +477,7 @@ sub _to_arbitrary ($node, $constraints) {
     return _to_arbitrary($node->{expression}, $constraints) if $type eq 'group';
 
     if ($type eq 'repetition') {
-        my ($from, $to) = @$node{qw(from to)};
+        my ($from, $to) = @$node{ qw(from to) };
         my $unit = _to_arbitrary($node->{expression}, $constraints);
 
         return string(
@@ -511,9 +509,7 @@ sub _to_arbitrary ($node, $constraints) {
         return constant('') unless @children;
         return $children[0] if @children == 1;
 
-        return tuple(@children)->map(sub ($vs) {
-            join '', @$vs;
-        });
+        return tuple(@children)->map(sub ($vs) { join '', @$vs });
     }
 
     if ($type eq 'class') {
@@ -535,7 +531,7 @@ sub _to_arbitrary ($node, $constraints) {
     }
 
     if ($type eq 'disjunction') {
-        my @queue = @$node{qw(left right)};
+        my @queue = @$node{ qw(left right) };
         my @branches;
 
         while (@queue) {
@@ -544,7 +540,7 @@ sub _to_arbitrary ($node, $constraints) {
             if (!defined $branch) {
                 push @branches, constant('');
             } elsif ($branch->{type} eq 'disjunction') {
-                push @queue, @$branch{qw(left right)};
+                push @queue, @$branch{ qw(left right) };
             } else {
                 push @branches, _to_arbitrary($branch, $constraints);
             }
@@ -562,7 +558,7 @@ sub _to_arbitrary ($node, $constraints) {
             $node->{kind} eq '^' ? sub ($s) { "$s\n" } : sub ($s) { "\n$s" },
             sub ($value) {
                 assert_unmappable(is_string($value)
-                        && $value =~ ($node->{kind} eq '^' ? qr/\A(.*)\n\z/s : qr/\A\n(.*)\z/s));
+                    && $value =~ ($node->{kind} eq '^' ? qr/\A(.*)\n\z/s : qr/\A\n(.*)\z/s));
                 return $1;
             },
         )
@@ -572,7 +568,7 @@ sub _to_arbitrary ($node, $constraints) {
 sub string_matching ($regex, @args) {
     fail('fc->string_matching expects a regex built by qr//') unless re::is_regexp($regex);
 
-    my $c = parse_options('fc->string_matching', [qw(max_length size)], \@args);
+    my $c = parse_options('fc->string_matching', [ qw(max_length size) ], \@args);
     my ($node, $flags) = parse_regex($regex);
 
     $node = _add_missing_dot_star($node, $flags);
@@ -582,9 +578,7 @@ sub string_matching ($regex, @args) {
     my $arb = _to_arbitrary($node, $c);
 
     return defined $max_length
-        ? $arb->filter(sub ($s) {
-            length $s <= $max_length;
-        })
+        ? $arb->filter(sub ($s) { length $s <= $max_length })
         : $arb;
 }
 

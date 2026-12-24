@@ -13,7 +13,9 @@ use Test2::Tools::FastCheck::Value qw(clone_if_needed set_clone_method);
 
 our @EXPORT_OK = qw(tuple tuple_shrink);
 
-BEGIN { *import = \&Exporter::import }
+BEGIN {
+    *import = \&Exporter::import
+}
 
 use constant {
     Value  => 'Test2::Tools::FastCheck::Value',

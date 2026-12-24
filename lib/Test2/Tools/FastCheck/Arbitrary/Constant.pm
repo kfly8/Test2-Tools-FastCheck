@@ -19,7 +19,9 @@ our @EXPORT_OK = qw(
     index_to_mapped_constant_mapper_for
 );
 
-BEGIN { *import = \&Exporter::import }
+BEGIN {
+    *import = \&Exporter::import
+}
 
 use constant {
     Value  => 'Test2::Tools::FastCheck::Value',
@@ -156,7 +158,9 @@ sub log ($self, $data) {
 }
 
 sub logs ($self) { @{ $self->{logs} } }
+
 sub size ($self) { scalar @{ $self->{logs} } }
+
 sub FC_CLONE ($self) { (ref $self)->new }
 
 sub FC_TO_STRING ($self) {

@@ -5,7 +5,7 @@ use Math::BigInt;
 use Test2::Tools::FastCheck;
 use Time::Piece ();
 
-my $INF = 9**9**9;
+my $INF = 9 ** 9 ** 9;
 
 my @cases = (
     [ undef, 'undef' ],
@@ -110,7 +110,7 @@ subtest hash => sub {
             fc->string(unit => 'binary'),
             sub ($s) {
                 my $h = fc->hash($s);
-                0 <= $h && $h < 2**32;
+                0 <= $h && $h < 2 ** 32;
             }
         )
     );
@@ -122,6 +122,7 @@ done_testing;
 
 package My::Printable {
     sub new { bless [], shift }
+
     sub FC_TO_STRING { 'printable!' }
 }
 

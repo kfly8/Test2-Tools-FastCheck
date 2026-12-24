@@ -55,7 +55,7 @@ sub jump ($self) {
 sub get_state ($self) {
     return [
         map { $_ >= 0x80000000 ? $_ - 4294967296 : $_ }
-        map { ($_ >> 32, $_ & 0xffffffff) } @$self
+            map { ($_ >> 32, $_ & 0xffffffff) } @$self
     ];
 }
 

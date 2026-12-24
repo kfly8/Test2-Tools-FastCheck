@@ -189,7 +189,7 @@ sub hash ($repr) {
     for my $c (unpack 'C*', $bytes) {
         my $shifted = $crc >> 8;
         $shifted |= 0xff000000 if $crc & 0x80000000;    # arithmetic shift
-        $crc = $crc32_table[ ($crc & 0xff) ^ $c ] ^ $shifted;
+        $crc      = $crc32_table[ ($crc & 0xff) ^ $c ] ^ $shifted;
     }
 
     return $crc ^ 0x80000000;

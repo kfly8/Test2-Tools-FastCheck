@@ -10,10 +10,10 @@ open my $fh, '<', $INC{'Test2/Tools/FastCheck.pm'} or die $!;
 my $pod = do {
     local $/;
     <$fh>;
-    }
+}
     =~ s/.*^__END__$//msr;
 
-my ($reference) = $pod =~ /^=head1 ARBITRARIES$(.*?)^=head1 PLUGINS$/ms;
+my ($reference)                           = $pod =~ /^=head1 ARBITRARIES$(.*?)^=head1 PLUGINS$/ms;
 my ($x, $y, $max, $value, $complex, $arb) = (1, 9, 5, 'value', fc->nat, fc->nat);
 my $num_examples = 0;
 
@@ -48,7 +48,7 @@ subtest 'custom arbitrary' => sub {
     my $details = fc->check(fc->property(EvenArbitrary->new, sub ($n) { $n < 7 }), seed => 1);
     is $details->{counterexample}, [8], 'shrinks';
     is fc->check(fc->property(EvenArbitrary->new, sub ($n) { $n < 7 }), examples => [ [20] ])
-        ->{counterexample}, [8], 'shrinks the examples';
+       ->{counterexample}, [8], 'shrinks the examples';
 };
 
 subtest 'every method is documented' => sub {
@@ -57,8 +57,8 @@ subtest 'every method is documented' => sub {
     my ($methods) = do {
         local $/;
         <$api>;
-        }
-        =~ /%METHODS = \((.*?)^\);/ms;
+    }
+            =~ /%METHODS = \((.*?)^\);/ms;
 
     # Only needed to extend the library
     my %internal = map { $_ => 1 } qw(

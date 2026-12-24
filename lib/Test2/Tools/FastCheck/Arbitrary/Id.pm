@@ -36,7 +36,7 @@ sub uuid (@args) {
 
     fail('Must provide at least one version for fc->uuid') unless @versions;
 
-    my %mapping = map { sprintf('%x', $_) => sprintf('%x', $versions[$_]) } 0 .. $#versions;
+    my %mapping          = map { sprintf('%x', $_) => sprintf('%x', $versions[$_]) } 0 .. $#versions;
     my %reversed_mapping = reverse %mapping;
     my $padded           = _padded_number(0, 0xffffffff);
 
@@ -44,7 +44,7 @@ sub uuid (@args) {
         sub ($value) { $mapping{ substr $value, 0, 1 } . substr $value, 1 },
         sub ($value) {
             assert_unmappable(is_string($value)
-                    && exists $reversed_mapping{ substr $value, 0, 1 });
+                && exists $reversed_mapping{ substr $value, 0, 1 });
             return $reversed_mapping{ substr $value, 0, 1 } . substr $value, 1;
         },
     );
@@ -52,12 +52,12 @@ sub uuid (@args) {
     return tuple($padded, $second, _padded_number(0x80000000, 0xbfffffff), $padded)->map(
         sub ($t) {
             join '-', $t->[0], substr($t->[1], 4), substr($t->[1], 0, 4),
-                substr($t->[2], 0, 4), substr($t->[2], 4) . $t->[3];
+                 substr($t->[2], 0, 4), substr($t->[2], 4) . $t->[3];
         },
         sub ($value) {
             assert_unmappable(is_string($value)
-                    && $value =~
-                    /\A([0-9a-f]{8})-([0-9a-f]{4})-([0-9a-f]{4})-([0-9a-f]{4})-([0-9a-f]{4})([0-9a-f]{8})\z/
+                && $value =~
+                /\A([0-9a-f]{8})-([0-9a-f]{4})-([0-9a-f]{4})-([0-9a-f]{4})-([0-9a-f]{4})([0-9a-f]{8})\z/
             );
 
             return [ $1, $3 . $2, $4 . $5, $6 ];
@@ -72,7 +72,7 @@ sub _to_base32 ($n, $length) {
     my $s = '';
 
     for (1 .. $length) {
-        $s = $BASE32[ $n & 31 ] . $s;
+        $s   = $BASE32[ $n & 31 ] . $s;
         $n >>= 5;
     }
 
@@ -87,9 +87,9 @@ sub _from_base32 ($s) {
 
 sub ulid () {
     return tuple(
-        integer(min => 0, max => 2**48 - 1),
-        integer(min => 0, max => 2**40 - 1),
-        integer(min => 0, max => 2**40 - 1),
+        integer(min => 0, max => 2 ** 48 - 1),
+        integer(min => 0, max => 2 ** 40 - 1),
+        integer(min => 0, max => 2 ** 40 - 1),
     )->map(
         sub ($parts) {
             _to_base32($parts->[0], 10)
@@ -101,8 +101,8 @@ sub ulid () {
 
             return [
                 map { _from_base32($_) } substr($value, 0, 10),
-                substr($value, 10, 8),
-                substr($value, 18)
+                    substr($value, 10, 8),
+                    substr($value, 18)
             ];
         },
     );

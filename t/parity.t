@@ -54,7 +54,7 @@ sub shrink_with ($arb, $view, $ignore_repeated, $is_ok, %params) {
     );
 
     return [
-        @$details{qw(num_runs num_shrinks counterexample_path)},
+        @$details{ qw(num_runs num_shrinks counterexample_path) },
         defined $last ? shorten($last) : undef
     ];
 }
@@ -92,9 +92,9 @@ subtest arbitraries => sub {
                 );
 
                 is [ map { shorten($_) } @texts ], $fixture->{samples}{$seed},
-                    "samples - seed $seed";
+                   "samples - seed $seed";
                 is shrink_with(@target, \&is_ok_by_hash, seed => $seed),
-                    $fixture->{by_hash}{$seed}, "shrink by hash - seed $seed";
+                   $fixture->{by_hash}{$seed}, "shrink by hash - seed $seed";
 
                 my $limit = int(max(map { length } @texts) / 2);
 
@@ -107,25 +107,25 @@ subtest arbitraries => sub {
                             seed => $seed
                         )
                     }
-                    ],
-                    $fixture->{by_length}{$seed}, "shrink by length - seed $seed";
+                ],
+                   $fixture->{by_length}{$seed}, "shrink by length - seed $seed";
 
                 next if $seed != $SEEDS[0];
 
                 for my $from_example (@{ $fixture->{from_example} }) {
                     my ($index, @outcome) = @$from_example;
                     my $is_first = 1;
-                    my $is_ok =
-                        sub ($text) { $is_first ? ($is_first = 0) : is_ok_by_hash($text) };
+                    my $is_ok    =
+                            sub ($text) { $is_first ? ($is_first = 0) : is_ok_by_hash($text) };
 
                     is shrink_with(
                         @target,
                         $is_ok,
                         seed     => $seed,
                         examples => [ [ $values[$index] ] ]
-                        ),
-                        \@outcome,
-                        "shrink without context - sample $index";
+                    ),
+                       \@outcome,
+                       "shrink without context - sample $index";
                 }
             }
         };
