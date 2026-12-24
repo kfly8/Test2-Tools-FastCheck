@@ -6,7 +6,11 @@ on:
       - main
   workflow_dispatch: # after having given the label tagpr:minor or tagpr:major to the pull request
 permissions: {}
-# No concurrency: only the run of the merge commit creates the tag, and it could get cancelled while waiting
+# One after the other, for the last push to have the last word on the pull request. All of them: only the run of its merge
+# commit creates the tag, and by default a run waiting gets cancelled by the next one.
+concurrency:
+  group: tagpr
+  queue: max
 jobs:
   tagpr:
     runs-on: ubuntu-26.04
