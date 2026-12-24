@@ -3,8 +3,8 @@ use Test2::Tools::FastCheck;
 
 fc->assert(
     fc->property(fc->array(fc->nat), sub ($numbers) {
-        my @sorted = sort @$numbers;    # oops, sorts them as strings
-        return !grep { $sorted[ $_ - 1 ] > $sorted[$_] } 1 .. $#sorted;
+        my @sorted = sort @$numbers;    # oops, as strings
+        !grep { $sorted[ $_ - 1 ] > $sorted[$_] } 1 .. $#sorted;
     }),
     seed => 42
 );

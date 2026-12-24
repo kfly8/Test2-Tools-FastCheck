@@ -5,6 +5,7 @@ import path from 'node:path';
 import * as fc from 'fast-check';
 import MarkdownIt from 'markdown-it';
 import { parseInfo } from '../.vitepress/runnable-fences.mjs';
+import { runModule } from '../.vitepress/theme/perl/javascript.js';
 import { compareOutputs } from '../.vitepress/theme/perl/report.js';
 import { runComparison, runSamples, runScript } from '../.vitepress/theme/perl/runtime.js';
 import { loadRuntime, site } from './perl.mjs';
@@ -63,7 +64,7 @@ async function javascript(code) {
   let output = '';
   const log = (text) => { output += `${text}\n`; };
   try {
-    await new (async () => {}).constructor('fc', 'console', code)(fc, { log });
+    await runModule(code, fc, { log });
   } catch (error) {
     log(error.message);
   }
@@ -72,8 +73,11 @@ async function javascript(code) {
 
 for (const { name } of examples.sideBySide) {
   await check(`side-by-side/${name}`, async () => {
-    const expected = await javascript(read(`examples/side-by-side/${name}.js`));
-    const { output } = await perl(runScript, read(`examples/side-by-side/${name}.pl`), { javascriptStrings: true });
+    const [original, port] = ['js', 'pl'].map((extension) => read(`examples/side-by-side/${name}.${extension}`));
+    const [numLines, numPortLines] = [original, port].map((code) => code.split('\n').length);
+    if (numLines !== numPortLines) return `${numLines} lines in JavaScript, ${numPortLines} in Perl: they are displayed side by side`;
+    const expected = await javascript(original);
+    const { output } = await perl(runScript, port, { javascriptStrings: true });
     const { isSame, text } = compareOutputs(expected, output);
     if (process.env.VERBOSE) console.log(`${text}\n${expected}\n${output}`);
     return isSame ? undefined : `${text}\n--- fast-check\n${expected}\n--- Perl\n${output}`;

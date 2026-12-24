@@ -16,21 +16,31 @@ package Add {
 }
 
 package Reset {
-    sub new ($class) { bless {}, $class }
     sub check ($self, $model) { $model->{count} > 0 }
-    sub run ($self, $model, $real) { $model->{count} = $real->{count} = 0 }
+
+    sub run ($self, $model, $real) {
+        $model->{count} = 0;
+        $real->{count}  = 0;
+    }
+
     sub to_string ($self) { 'reset' }
 }
 
+my $setup = sub {
+    return { model => { count => 0 }, real => { count => 0 } };
+};
+
 my $commands = fc->commands(
-    [ fc->nat(3)->map(sub ($n) { Add->new($n) }), fc->constant(Reset->new) ],
+    [
+        fc->nat(3)->map(sub ($n) { Add->new($n) }),
+        fc->constant(bless {}, 'Reset'),
+    ],
     disable_replay_log => 1
 );
 
 fc->assert(
     fc->property($commands, sub ($commands) {
-        fc->model_run(sub { +{ model => { count => 0 }, real => { count => 0 } } }, $commands);
-        return;
+        fc->model_run($setup, $commands);
     }),
     seed => 11
 );

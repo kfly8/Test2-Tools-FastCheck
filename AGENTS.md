@@ -92,13 +92,15 @@ WebAssembly: `npm run assets` gathers the modules it needs, and has to be execut
 
 ```sh
 cd site && npm ci
-npm run assets     # requires Perl 5.42, use PERL=/path/to/perl if this is not the default one
+npm run assets     # requires Future and Perl 5.42, use PERL=/path/to/perl if this is not the default one
 npm run check      # executes all the examples, and compares with fast-check using a random seed
 npm run dev
 ```
 
 - Blocks of code starting by ```` ```perl run ````, ```` ```perl run fails ```` and ```` ```perl samples ```` can be executed by the
   readers. `npm run check` makes sure that they pass, fail, or generate values.
+- `examples/side-by-side/`: each line of the JavaScript has its counterpart on the same line of the Perl, or an empty
+  one. Keep them under 67 characters, what fits in half of a laptop's screen.
 - `reference.md` comes from the documentation of the module. Do not explain property-based testing: refer to the
   documentation of fast-check.
 - zeroperl cannot load modules written in C. `site/perl/` has the replacements.
