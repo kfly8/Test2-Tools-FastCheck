@@ -72,7 +72,7 @@ What remains is the *counterexample*. Sorted as strings, 10 comes before 2: ther
 ## The same as fast-check
 
 This is a port of [fast-check](https://fast-check.dev/), from JavaScript. The same seed gives the same values, and the same
-counterexamples.
+counterexamples, except where the languages differ.
 
 [Check it in your browser](/compare/side-by-side)
 
@@ -82,7 +82,7 @@ counterexamples.
 ## All of it
 
 Dates, emails, regular expressions, recursive data, sequences of commands, races in asynchronous code. Only what is
-specific to JavaScript is missing.
+deprecated or specific to JavaScript is missing.
 
 [What differs](/compare/differences)
 
