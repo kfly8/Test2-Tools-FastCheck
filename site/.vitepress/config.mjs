@@ -54,6 +54,7 @@ export default defineConfig({
         items: [
           { text: 'Configuration', link: '/guide/configuration' },
           { text: 'Model-based testing', link: '/guide/model-based-testing' },
+          { text: 'Asynchronous code', link: '/guide/asynchronous' },
         ],
       },
       {

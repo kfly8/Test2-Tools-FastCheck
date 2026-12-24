@@ -7,6 +7,7 @@ our $VERSION = "0.01";
 use Exporter 'import';
 use Test2::API ();
 use Test2::Tools::FastCheck::API;
+use Test2::Tools::FastCheck::Awaitable qw(wait_if_needed);
 use Test2::Tools::FastCheck::Precondition qw(is_precondition_failure);
 use Test2::Tools::FastCheck::Property ();
 use Test2::Tools::FastCheck::Reporter qw(default_report_message);
@@ -46,7 +47,7 @@ sub _property ($ctx, $name, $arbs, $code, @params) {
             my $events = Test2::API::intercept(sub {
                 local $@;
                 $died = !eval {
-                    $code->(@values);
+                    wait_if_needed(scalar $code->(@values));
                     1;
                 };
 
@@ -186,7 +187,7 @@ Runs C<$code> many times with values coming from the arbitraries, and emits B<on
 called C<$name>. A run fails if any of its assertions fails, or if it dies. Assertions come from
 any tool based on Test2, L<Test::More> included.
 
-The value returned by C<$code> is ignored. On the other hand, at least one assertion must have been
+C<$code> may be an C<async sub>, see L</ASYNCHRONOUS CODE>. Otherwise, what it returns is ignored. On the other hand, at least one assertion must have been
 executed by the runs. See L</PARAMETERS> for C<%parameters>. Returns true if the property holds.
 
 =head2 fc
@@ -475,16 +476,17 @@ L</"fc-E<gt>interrupt_after_time_limit($milliseconds, fail_on_interrupt =E<gt> 1
 
 =head2 fc->before_each($code), fc->after_each($code)
 
-Called around each run. C<before_each> may return a function to be called after the run.
+Called around each run. C<before_each> may return a function to be called after the run. All of them may be asynchronous.
 
 =head2 fc->timeout($milliseconds)
 
-Fails if a run lasted longer. The run does not get aborted: this is checked once it has ended.
+Fails if a run lasts longer. It gets aborted if it is waiting for something L<asynchronous|/ASYNCHRONOUS CODE>.
+Otherwise, this is checked once it has ended.
 
 =head2 fc->interrupt_after_time_limit($milliseconds, fail_on_interrupt => 1)
 
-Stops running or shrinking after the time limit. Without C<fail_on_interrupt>, what has been executed so far decides
-on the result.
+Stops running or shrinking after the time limit, in the same way. Without C<fail_on_interrupt>, what has been executed so
+far decides on the result.
 
 =head2 fc->skip_equal_values, fc->ignore_equal_values
 
@@ -503,15 +505,179 @@ The one in charge of the report of C<< fc->assert >>, always there unless C<no_d
 
 Plugins for all the properties. Pass C<'post'> as second parameter to run after the ones given to the property.
 
+=head1 ASYNCHRONOUS CODE
+
+Whatever the event loop is, C<property> waits for what its function returns, and fails if this fails:
+
+    use Future::AsyncAwait;
+
+    property 'keeps what has been stored' => [ fc->string, fc->string ], async sub ($key, $value) {
+        await $store->set($key, $value);
+        my $stored = await $store->get($key);
+        is $stored, $value;
+    };
+
+It has to be the instance of one of these classes, C<async sub> gives one:
+
+=over 4
+
+=item *
+
+L<Future> and its subclasses: L<IO::Async::Future>, L<Future::Mojo>, L<AnyEvent::Future>, the ones of L<Future::IO>.
+
+=item *
+
+L<Mojo::Promise>, L<Promise::XS>, or L<Promises> having an event loop as its backend.
+
+=item *
+
+The condition variables of L<AnyEvent>, also used by the threads of L<Coro>.
+
+=item *
+
+Any other class following L<Future::AsyncAwait::Awaitable>, or known by C<< fc->register_awaitable >>.
+
+=back
+
+None of them is required to install or to use this module.
+
+=head2 Race conditions
+
+Most of the time, operations end in the order in which they have been started. C<< fc->scheduler >> generates other orders:
+it holds the results of the asynchronous operations, and releases them one by one, in an order depending on the seed.
+
+    package SearchBox {
+        sub new ($class, $search) { bless { search => $search, results => undef }, $class }
+
+        # Called whenever the query changes
+        async sub type ($self, $query) {
+            $self->{results} = await $self->{search}->($query);
+            return;
+        }
+    }
+
+    property 'shows the results of the last query' => [
+        fc->scheduler, fc->array(fc->constant_from('perl', 'raku'), min_length => 1)
+    ], async sub ($scheduler, $queries) {
+        my $search = $scheduler->schedule_function(search => async sub ($query) { "about $query" });
+        my $box    = SearchBox->new($search);
+        my @typed  = map { $box->type($_) } @$queries;
+
+        await $scheduler->wait_idle;
+        is $box->{results}, "about $queries->[-1]", 'results';
+    };
+
+    # Counterexample: [fc->scheduler_for('
+    # -> [task2] function::search("raku") resolved with value "about raku"
+    # -> [task1] function::search("perl") resolved with value "about perl"'),["perl","raku"]]
+
+Here, the results of the first query replace the ones of the second query, when they come last. The order itself does not
+get shrunk, only the other values do. The methods are:
+
+=over 4
+
+=item schedule($awaitable, $label, $metadata)
+
+Holds the outcome of an operation already started. Returns what the code under test has to wait for.
+
+=item schedule_function($name, $code)
+
+Returns a function with the same results as C<$code>, once released. The name is only there for the report.
+
+=item schedule_sequence([ $code, { builder => $code, label => '...' }, ... ])
+
+Operations that have to be executed one after the other, while others may be released in between. Returns an object having
+C<done> and C<faulty> to know its state, and C<task> to wait for its end.
+
+=item wait_idle
+
+Releases everything, including what gets scheduled in the meantime.
+
+=item wait_next($count)
+
+Releases C<$count> operations, even if they have not been scheduled yet.
+
+=item wait_for($awaitable)
+
+Releases operations until this one is settled. Returns the same result.
+
+=item count, report
+
+How many operations are waiting for their release, and the list of all of them: C<type>, C<id>, C<label>, C<metadata>,
+C<status> and C<value>.
+
+=back
+
+Everything started has to be released: waiting for an operation which is still held never ends. C<< fc->timeout >> turns
+this into a failure. Also keep what C<async sub> returns until the end of the run, as C<@typed> does: L<Future::AsyncAwait>
+stops the ones nobody refers to.
+
+=head2 fc->scheduler_for($order)
+
+A scheduler releasing the operations in a given order, for a test reproducing a bug. Copy it from the counterexample,
+or give the numbers of the operations: C<< fc->scheduler_for([ 2, 1 ]) >>.
+
+=head2 fc->scheduler(future_class => 'Mojo::Promise')
+
+The scheduler returns the same kind of objects as the ones it receives. Until it has received any, it returns what
+C<async sub> would return at this place or, without any C<async sub>, instances of the only class having been loaded.
+C<future_class> is required when there are several of them. C<scheduler_for> has it too.
+
+=head2 fc->async_model_run($setup, $commands)
+
+Same as C<< fc->model_run >>, when C<$setup>, C<check> or C<run> are asynchronous. Returns something to wait for:
+
+    property 'my store behaves like a hash' => [ fc->commands([ ... ]) ], async sub ($commands) {
+        await fc->async_model_run(async sub { +{ model => {}, real => await connect_to_store() } }, $commands);
+        ok 1;
+    };
+
+=head2 fc->scheduled_model_run($scheduler, $setup, $commands)
+
+Same, with commands that are themselves operations of the scheduler: what they have started without waiting for it may end
+after the next commands. As only one operation is released at a time, C<run> must not wait for another operation of the same
+scheduler.
+
+=head2 fc->register_awaitable($class, then => $code, defer => $code, wait => $code)
+
+Describes another class of promises. For instance, L<Promise::ES6> with the event loop of AnyEvent:
+
+    fc->register_awaitable(
+        'Promise::ES6',
+        # Calls one of the functions with the outcome
+        then => sub ($promise, $on_done, $on_fail) { $promise->then($on_done, $on_fail); return },
+        # A new one, and two functions to settle it
+        defer => sub ($class_or_instance) {
+            my ($done, $fail);
+            my $promise = Promise::ES6->new(sub { ($done, $fail) = @_ });
+            return ($promise, $done, $fail);
+        },
+        # Runs the event loop until it is settled. Returns its result, or dies.
+        wait => sub ($promise) {
+            my ($error, $result);
+            my $end = AnyEvent->condvar;
+
+            $promise->then(
+                sub ($value) { $result = $value; $end->send },
+                sub ($reason) { $error = [$reason]; $end->send }
+            );
+            $end->recv;
+
+            die $error->[0] if $error;
+            return $result;
+        },
+    );
+
 =head1 WITHOUT TEST2
 
     fc->assert(fc->property(fc->nat, fc->nat, sub ($x, $y) { $x + $y >= $x }), num_runs => 1000);
 
-C<< fc->assert >> dies with the report if the property fails, and does nothing otherwise. C<< fc->check >> never dies: it
+C<< fc->assert >> dies with the report if the property fails, and does nothing otherwise. C<< fc->check >> does not die: it
 returns the details of the execution (C<failed>, C<counterexample>, C<seed>, C<counterexample_path>...).
 
 With them, a run fails if the function dies B<or returns a defined false value>. End it with C<return;> when
-its result is not meant to be checked.
+its result is not meant to be checked. The function may be asynchronous. Both wait for the end of the runs: they do not return
+anything to wait for, contrary to the ones of fast-check.
 
 =head2 fc->sample($arbitrary, $num_values), fc->statistics($arbitrary, $classify, %parameters)
 
@@ -559,8 +725,12 @@ C<Test2::Tools::FastCheck::Arbitrary>:
 
 =item *
 
-Not available as they are specific to JavaScript: asynchronous properties, the scheduler, typed arrays, C<set> and C<map>,
-boxed values, promises, null prototypes.
+Not available as they are specific to JavaScript: typed arrays, C<set> and C<map>, boxed values, null prototypes.
+
+=item *
+
+Properties may be asynchronous, but C<< fc->assert >> waits for them. C<waitOne> and C<waitAll>, deprecated, are not available,
+neither is the constraint C<act> of the scheduler.
 
 =item *
 

@@ -11,6 +11,7 @@ use Exporter 'import';
 use Hash::Util::FieldHash qw(fieldhash);
 use overload ();
 use Scalar::Util qw(blessed refaddr reftype);
+use Test2::Tools::FastCheck::Awaitable qw(outcome_of);
 use Test2::Tools::FastCheck::Util qw(INFINITY is_big_int is_boolean is_neg_zero is_number);
 
 our @EXPORT_OK =
@@ -111,6 +112,7 @@ sub _stringify ($value, $parents) {
         return "Math::BigInt->new(\"" . $value->bstr . '")' if is_big_int($value);
         return 'qr' . _delimited("$value") if $class eq 'Regexp';
         return "Time::Piece::gmtime(" . $value->epoch . ')' if $value->isa('Time::Piece');
+        return _stringify_awaitable($value, \%current) if $value->can('AWAIT_IS_READY');
 
         if (overload::Method($value, '""')) {
             my $string;
@@ -128,6 +130,16 @@ sub _stringify ($value, $parents) {
     }
 
     return _stringify_unblessed($value, \%current);
+}
+
+# Their fields would lead to the whole event loop
+sub _stringify_awaitable ($value, $parents) {
+    my ($status, @values) = @{ outcome_of($value) // return ref($value) . '->new' };
+
+    return
+        ref($value)
+        . ($status eq 'done' ? '->AWAIT_NEW_DONE(' : '->AWAIT_NEW_FAIL(')
+        . join(',', map { _stringify($_, $parents) } @values) . ')';
 }
 
 sub _delimited ($s) { $s =~ m{/} ? "{$s}" : "/$s/" }

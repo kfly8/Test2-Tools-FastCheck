@@ -2,7 +2,7 @@
 import path from 'node:path';
 import ts from 'typescript';
 
-const CLASSES = ['Arbitrary', 'Random', 'Value'];
+const CLASSES = ['Arbitrary', 'Random', 'Scheduler', 'Value'];
 const IS_CONSTRAINTS = /(Constraints|Contraints|Parameters|Options)\w*\b/; // one of them has a typo in fast-check
 
 /** @param directory where fast-check has been installed */
@@ -41,14 +41,14 @@ export function readApi(directory) {
   const classes = {};
   for (const exported of checker.getExportsOfModule(checker.getSymbolAtLocation(program.getSourceFile(entry)))) {
     const symbol = exported.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(exported) : exported;
-    if (!(symbol.flags & ts.SymbolFlags.Value) || exported.name.startsWith('__')) continue;
-
-    const type = checker.getTypeOfSymbol(symbol);
     if (CLASSES.includes(exported.name)) {
       const members = checker.getPropertiesOfType(checker.getDeclaredTypeOfSymbol(symbol));
       classes[exported.name] = members.map((member) => member.name).filter((name) => /^[a-z]\w*$/i.test(name)).sort();
       continue;
     }
+    if (!(symbol.flags & ts.SymbolFlags.Value) || exported.name.startsWith('__')) continue;
+
+    const type = checker.getTypeOfSymbol(symbol);
     if (type.getCallSignatures().length === 0) continue;
 
     const parameters = type.getCallSignatures().flatMap((signature) => signature.getParameters());

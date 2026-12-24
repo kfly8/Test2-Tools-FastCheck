@@ -1,5 +1,5 @@
 // Gathers what a browser needs to run Perl: the interpreter, and the modules it does not embed.
-// Requires Perl 5.42, whose core has Test2::V0. Usage: node scripts/assets.mjs
+// Requires Perl 5.42, whose core has Test2::V0, and Future. Usage: node scripts/assets.mjs
 import { execFileSync } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -11,6 +11,9 @@ const site = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const perl = process.env.PERL ?? 'perl';
 const [version, core] = execFileSync(perl, ['-MConfig', '-e', 'print "$^V\\n$Config{privlibexp}"'], { encoding: 'utf8' }).split('\n');
 if (!version.startsWith('v5.42.')) throw new Error(`Perl 5.42 is required, as embedded in zeroperl: ${perl} is ${version}`);
+
+// Without any C. Future::AsyncAwait cannot be there: it is a plugin of the parser of Perl.
+const future = path.dirname(execFileSync(perl, ['-e', 'require Future; print $INC{"Future.pm"}'], { encoding: 'utf8' }));
 
 const files = {};
 
@@ -33,6 +36,7 @@ addDirectory(`${core}/Test`, '/lib/Test', (name) => /^\/lib\/Test\/(More|Simple|
 addDirectory(`${core}/unicore`, '/lib/unicore', (name) => !name.includes('/TestNorm'));
 add(`${core}/Test2.pm`, '/lib/Test2.pm');
 add(`${core}/Unicode/UCD.pm`, '/lib/Unicode/UCD.pm');
+for (const name of ['Future.pm', 'Future/Exception.pm', 'Future/PP.pm']) add(path.join(future, name), `/lib/${name}`);
 addDirectory(path.join(site, '../lib'), '/lib');
 add(path.join(site, '../t/lib/ParityCanon.pm'), '/lib/ParityCanon.pm');
 add(path.join(site, '../t/lib/ParityCases.pm'), '/lib/ParityCases.pm');

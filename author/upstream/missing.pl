@@ -24,6 +24,7 @@ my %ARGUMENTS = (
     option                     => [$integer],
     record                     => [ {} ],
     sample                     => [$integer],
+    scheduler_for              => [ [] ],
     shuffled_subarray          => [ [] ],
     sparse_array               => [$integer],
     statistics                 => [ $integer, sub { 'any' } ],

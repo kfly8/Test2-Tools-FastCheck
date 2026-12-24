@@ -7,7 +7,7 @@ Read [PORTING.md](PORTING.md) before changing anything under `lib/`.
 ## Rules
 
 - `t/parity.t` compares the port with outputs recorded from the JavaScript version. When it
-  fails, the port is wrong, not the fixtures. Never edit `t/parity/*.json` by hand.
+  fails, the port is wrong, not the fixtures. `t/async` does the same for the scheduler. Never edit `t/parity/*.json` by hand.
 - Any difference with fast-check has to be deliberate, listed in `PORTING.md`, and in the
   documentation if users can notice it.
 - The header of each module lists the sources it comes from (`src/arbitrary/{uuid,ulid}.ts`). Keep it exact:
@@ -15,6 +15,8 @@ Read [PORTING.md](PORTING.md) before changing anything under `lib/`.
 - A generated value depends on how many random numbers have been consumed before it. Do not
   reorder calls to `$mrng->next_int`, nor calls to `generate`.
 - Do not iterate on hashes without sorting the keys: runs have to be reproducible.
+- Only `Awaitable.pm` knows the classes of futures and promises, and their event loops. None of them can become a
+  dependency, except for `develop` in the `cpanfile`. See "Asynchronous code" in `PORTING.md`.
 - Code, comments and documentation are in English.
 - In the examples, name the values after what they are: `$numbers` or `$words`, not `$xs`.
 
@@ -42,7 +44,8 @@ does not fit on the line of a pair (`key => $x ? ... : ...`), give it a name fir
 ```sh
 prove -l t/parity.t                              # comparison with fast-check, 10 seconds
 PARITY_ONLY="array,ip v6" prove -l t/parity.t    # only some of its cases
-prove -l t                                       # everything
+prove -l t/async                                 # with each library, `cpm install --with-develop` first
+prove -lr t                                      # everything
 camello format lib t site/perl author/upstream    # layout, checked by the CI
 camello check lib t site/perl author/upstream     # lint, checked by the CI
 cd author/parity && npm install && npm run generate    # records the fixtures again

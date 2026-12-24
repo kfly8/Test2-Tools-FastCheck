@@ -32,7 +32,7 @@ They are given to a property, or installed for all of them with `fc->install_glo
 | Plugin | |
 | --- | --- |
 | `fc->before_each($code)`, `fc->after_each($code)` | Called around each run |
-| `fc->timeout($milliseconds)` | Fails if a run took longer |
+| `fc->timeout($milliseconds)` | Fails if a run takes longer |
 | `fc->interrupt_after_time_limit($milliseconds)` | Stops running, or shrinking, after the limit |
 | `fc->skip_equal_values`, `fc->ignore_equal_values` | Do not execute the same values twice |
 | `fc->unbiased` | Small values do not come more often |
@@ -52,7 +52,8 @@ property 'the cache starts empty' => [ fc->string ], sub ($key) {
 done_testing;
 ```
 
-A run lasting for too long is not aborted: the time is checked once it has ended.
+A run lasting for too long is only aborted if it waits for something [asynchronous](/guide/asynchronous). Otherwise, the time is checked
+once it has ended.
 
 ## Have a look at the values
 

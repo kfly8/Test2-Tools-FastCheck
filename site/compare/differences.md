@@ -11,6 +11,8 @@ Methods and constraints are in snake case, and constraints are pairs instead of 
 | `arb.map((x) => x + 1)` | `$arb->map(sub ($x) { $x + 1 })` |
 | `fc.ipV4()`, `fc.bigInt()` | `fc->ip_v4`, `fc->big_int` |
 | `await fc.assert(fc.property(arb, fn), { seed })` | `fc->assert(fc->property($arb, $fn), seed => $seed)` |
+| `fc.scheduler()`, `s.scheduleFunction(fn)` | `fc->scheduler`, `$s->schedule_function($name, $fn)` |
+| `await s.waitIdle()` | `await $s->wait_idle` |
 | `test.prop([arb])('name', fn)` | `property 'name' => [$arb], $fn` |
 
 The last line refers to [`@fast-check/vitest`](https://fast-check.dev/docs/get-started/setting-up-your-test-environment/property-based-testing-with-vitest/):
@@ -18,8 +20,8 @@ The last line refers to [`@fast-check/vitest`](https://fast-check.dev/docs/get-s
 
 ## Not available
 
-What is specific to JavaScript: asynchronous properties, the scheduler and the detection of race conditions, typed arrays, `Set`, `Map`, boxed values and
-null prototypes.
+What is specific to JavaScript: typed arrays, `Set`, `Map`, boxed values, null prototypes, and `act`, the constraint of the scheduler
+for React. `waitOne` and `waitAll`, deprecated, are not available either.
 
 ## Values
 
@@ -35,7 +37,8 @@ null prototypes.
 ## Execution
 
 - The function of `fc->property` fails when it dies, or returns a *defined* false value. With `property`, what it returns is ignored.
-- `timeout` and `interrupt_after_time_limit` cannot abort a run.
+- The function may be [asynchronous](/guide/asynchronous), but `fc->assert` waits for the end by itself.
+- `timeout` and `interrupt_after_time_limit` can only abort a run waiting for something asynchronous.
 - Reports contain the error by default, and code in Perl.
 
 The complete list is in [PORTING.md](https://github.com/kfly8/Test2-Tools-FastCheck/blob/main/PORTING.md).

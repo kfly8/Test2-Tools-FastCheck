@@ -6,6 +6,7 @@
     { "file": "oracle.t", "title": "Compare with a simpler implementation", "fails": true },
     { "file": "invariant.t", "title": "Invariants of a function", "fails": true },
     { "file": "queue.t", "title": "Model-based testing of a queue", "fails": true },
+    { "file": "search.t", "title": "A race condition", "fails": true },
     { "file": "test-more.t", "title": "With Test::More" },
     { "file": "sample.pl", "title": "Look at generated values" }
   ],
@@ -15,6 +16,7 @@
     { "name": "record", "title": "A discount on an order" },
     { "name": "tree", "title": "A recursive structure" },
     { "name": "commands", "title": "Model-based testing" },
+    { "name": "scheduler", "title": "A race condition" },
     { "name": "sample", "title": "Values of a few arbitraries" }
   ]
 }

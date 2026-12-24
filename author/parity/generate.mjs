@@ -2,6 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import * as fc from 'fast-check';
+import { asynchronous } from './asynchronous.mjs';
 import { canon, shorten } from './canon.mjs';
 import { cases } from './cases.mjs';
 import { check } from './check.mjs';
@@ -72,6 +73,8 @@ const recorded = {};
 for (const name of Object.keys(cases)) recorded[name] = await record(name);
 write('arbitraries', recorded);
 
-const outcomes = {};
-for (const [name, run] of Object.entries(scenarios)) outcomes[name] = await run(check);
-write('scenarios', outcomes);
+for (const [name, executions] of Object.entries({ scenarios, asynchronous })) {
+  const outcomes = {};
+  for (const [key, run] of Object.entries(executions)) outcomes[key] = await run(check);
+  write(name, outcomes);
+}

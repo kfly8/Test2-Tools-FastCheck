@@ -4,23 +4,27 @@ use v5.36;
 
 # Ported from src/arbitrary/commands.ts, src/arbitrary/_internals/CommandsArbitrary.ts,
 # src/check/model/{ModelRunner,ReplayPath}.ts and
-# src/check/model/commands/{CommandWrapper,CommandsIterable}.ts
+# src/check/model/commands/{CommandWrapper,CommandsIterable,ScheduledCommand}.ts
 #
 # A command is an object with the methods:
 #   check($model)         can it be executed given the current state of the model?
 #   run($model, $real)    executes it on both sides, dies in case of a mismatch
 #   to_string             how to print it, optional
+#
+# check and run may return something awaitable when executed by async_model_run and
+# scheduled_model_run.
 
 use parent 'Test2::Tools::FastCheck::Arbitrary';
 use Exporter ();
 use Test2::Tools::FastCheck::Arbitrary::Frequency qw(oneof);
 use Test2::Tools::FastCheck::Arbitrary::Wrappers qw(restricted_integer);
+use Test2::Tools::FastCheck::Awaitable qw(is_awaitable run_steps);
 use Test2::Tools::FastCheck::Size qw(MAX_LENGTH_UPPER_BOUND max_generated_length_from_size);
 use Test2::Tools::FastCheck::Stream;
 use Test2::Tools::FastCheck::Util qw(fail parse_options);
 use Test2::Tools::FastCheck::Value;
 
-our @EXPORT_OK = qw(commands model_run);
+our @EXPORT_OK = qw(async_model_run commands model_run scheduled_model_run);
 
 BEGIN {
     *import = \&Exporter::import
@@ -60,13 +64,94 @@ sub commands ($command_arbs, @args) {
 # Runs the commands against the model and the real system.
 # $setup returns { model => ..., real => ... }
 sub model_run ($setup, $commands) {
-    my ($model, $real) = @{ $setup->() }{ qw(model real) };
+    my ($model, $real) = @{ _not_awaitable(scalar $setup->()) }{ qw(model real) };
 
     for my $command ($commands->commands) {
-        $command->run($model, $real) if $command->check($model);
+        _not_awaitable(scalar $command->run($model, $real))
+            if _not_awaitable(scalar $command->check($model));
     }
 
     return;
+}
+
+# Something awaitable is true, and says nothing if the command fails later
+sub _not_awaitable ($value) {
+    fail('fc->model_run cannot wait for asynchronous commands, use fc->async_model_run')
+        if is_awaitable($value);
+    return $value;
+}
+
+# The steps for run_steps. $call->($name, $command, $code) executes a method of a command.
+sub _steps_of ($setup, $commands, $call) {
+    my ($model, $real);
+
+    return (
+        $setup,
+        sub ($context) {
+            ($model, $real) = @$context{ qw(model real) };
+            return;
+        },
+        (
+            map {
+                my $command = $_;
+
+                (
+                    sub (@) { $call->(check => $command, sub { $command->check($model) }) },
+                    sub ($can_run = undef) {
+                        return unless $can_run;
+                        return $call->(run => $command, sub { $command->run($model, $real) });
+                    },
+                )
+            } $commands->commands
+        ),
+        sub (@) { return },
+    );
+}
+
+# Same as model_run, for commands and a setup returning something awaitable
+sub async_model_run ($setup, $commands, @args) {
+    my $c = parse_options('fc->async_model_run', ['future_class'], \@args);
+    return run_steps($c->{future_class},
+        _steps_of($setup, $commands, sub ($name, $command, $code) { $code->() }));
+}
+
+# Same as async_model_run, but the scheduler may release other tasks before each call to a command
+sub scheduled_model_run ($scheduler, $setup, $commands) {
+    my $call = sub ($name, $command, $code) {
+        my $result;
+
+        # The result is not part of the log
+        my $builder = sub {
+            return run_steps(
+                $scheduler->kind,
+                $code,
+                sub ($value = undef) {
+                    $result = $value;
+                    return;
+                }
+            );
+        };
+
+        my $task = $scheduler->schedule_call("$name\@" . $command->to_string, $builder);
+        return run_steps($scheduler->kind, sub { $task }, sub (@) { $result });
+    };
+
+    my $start = $scheduler->schedule(undef, 'startModel');
+    my $run = run_steps(
+        $scheduler->kind,
+        sub {
+            my ($first, @steps) = _steps_of($setup, $commands, $call);
+            my $context = $first->();
+            return run_steps($scheduler->kind, sub { $start }, sub (@) { $context }, @steps);
+        }
+    );
+
+    return run_steps(
+        $scheduler->kind,
+        sub { $scheduler->wait_for($run) },
+        sub (@) { $scheduler->wait_idle },
+        sub (@) { return }
+    );
 }
 
 sub _metadata_for_replay ($self) {

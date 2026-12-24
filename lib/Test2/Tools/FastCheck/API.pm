@@ -10,7 +10,7 @@ my %METHODS = (
     'Arbitrary::Array'          => [ qw(array sparse_array unique_array) ],
     'Arbitrary::BigInt'         => [ qw(big_int) ],
     'Arbitrary::Clone'          => [ qw(clone) ],
-    'Arbitrary::Commands'       => [ qw(commands model_run) ],
+    'Arbitrary::Commands'       => [ qw(async_model_run commands model_run scheduled_model_run) ],
     'Arbitrary::Constant'       => [ qw(boolean constant constant_from context falsy map_to_constant) ],
     'Arbitrary::Date'           => [ qw(date) ],
     'Arbitrary::EntityGraph'    => [ qw(entity_graph) ],
@@ -23,6 +23,7 @@ my %METHODS = (
     'Arbitrary::MixedCase'      => [ qw(mixed_case) ],
     'Arbitrary::Object'         => [ qw(anything dictionary json json_value object record) ],
     'Arbitrary::Recursive'      => [ qw(chain_until letrec memo) ],
+    'Arbitrary::Scheduler'      => [ qw(scheduler scheduler_for) ],
     'Arbitrary::String'         => [ qw(base64_string string) ],
     'Arbitrary::StringMatching' => [ qw(string_matching) ],
     'Arbitrary::Subarray'       => [ qw(shuffled_subarray subarray) ],
@@ -30,6 +31,7 @@ my %METHODS = (
     'Arbitrary::Web'            => [ qw(domain email_address ip_v4 ip_v4_extended ip_v6
         web_authority web_fragments web_path web_query_parameters web_segment web_url) ],
     'Arbitrary::Wrappers' => [ qw(limit_shrink no_bias no_shrink) ],
+    'Awaitable'           => [ qw(register_awaitable) ],
     'Global'              => [
         qw(install_global_plugin read_configure_global reset_configure_global reset_global_plugins)
     ],

@@ -32,6 +32,8 @@ jobs:
       - run: perl Build.PL
       - run: ./Build
       - run: ./Build test
+        env:
+          ASYNC_TESTS: required # instead of skipping what is not installed
 
   format:
     runs-on: ubuntu-latest

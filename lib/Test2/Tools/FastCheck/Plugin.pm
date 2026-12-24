@@ -6,6 +6,8 @@ use v5.36;
 # src/check/plugin/{Unbiased,InterruptAfterTimeLimit,Timeout,RunCollector}Plugin.ts
 
 use Exporter 'import';
+use Scalar::Util qw(refaddr);
+use Test2::Tools::FastCheck::Awaitable qw(wait_if_needed with_time_limit);
 use Test2::Tools::FastCheck::Precondition qw(is_precondition_failure);
 use Test2::Tools::FastCheck::Reporter qw(build_error_message);
 use Test2::Tools::FastCheck::Stringify qw(stringify);
@@ -29,7 +31,7 @@ sub _run_with_hooks ($hooks, $nested_run, $value) {
 
         my $ok = eval {
             for my $hook (@{ $hooks->{before} }) {
-                my $teardown = $hook->{code}->();
+                my $teardown = wait_if_needed(scalar $hook->{code}->());
                 push @afters, { index => $hook->{index}, code => $teardown }
                     if ref $teardown eq 'CODE';
             }
@@ -45,7 +47,7 @@ sub _run_with_hooks ($hooks, $nested_run, $value) {
     for my $hook (reverse sort { $a->{index} <=> $b->{index} } @afters, @{ $hooks->{after} }) {
         local $@;
         eval {
-            $hook->{code}->();
+            wait_if_needed(scalar $hook->{code}->());
             1;
         } or $result = { error => $@ };
     }
@@ -124,7 +126,7 @@ sub ignore_equal_values () { _equal_values_plugin(!!0) }
 sub skip_equal_values () { _equal_values_plugin(!!1) }
 
 # ---------------------------------------------------------------------------
-# Time limits. A run is never stopped in the middle.
+# Time limits. A run is only stopped in the middle when it waits for something awaitable.
 # ---------------------------------------------------------------------------
 
 sub interrupt_after_time_limit ($time_limit_ms, @args) {
@@ -136,9 +138,21 @@ sub interrupt_after_time_limit ($time_limit_ms, @args) {
             before_all   => sub { $limit = _now_ms() + $time_limit_ms },
             decorate_run => sub ($nested_run) {
                 return sub ($value) {
-                    return $nested_run->($value) if _now_ms() < $limit;
-                    $was_interrupted = 1;
-                    return Test2::Tools::FastCheck::Precondition->new(!!1);
+                    my $interruption = Test2::Tools::FastCheck::Precondition->new(!!1);
+                    my $remaining    = $limit - _now_ms();
+
+                    my $result = $interruption;
+
+                    $result = with_time_limit(
+                        $remaining / 1000,
+                        $interruption,
+                        sub { $nested_run->($value) }
+                    ) if $remaining > 0;
+
+                    $was_interrupted = 1
+                        if ref $result && refaddr($result) == refaddr($interruption);
+
+                    return $result;
                 };
             },
             on_all_runs_complete => sub ($details) {
@@ -161,11 +175,11 @@ sub timeout ($time_ms) {
             decorate_run => sub ($nested_run) {
                 return sub ($value) {
                     my $start  = _now_ms();
-                    my $result = $nested_run->($value);
-                    return $result if _now_ms() - $start < $time_ms;
-                    return {
-                        error => "Property timeout: exceeded limit of $time_ms milliseconds"
-                    };
+                    my $error  = "Property timeout: exceeded limit of $time_ms milliseconds";
+                    my $result =
+                        with_time_limit($time_ms / 1000, $error, sub { $nested_run->($value) });
+
+                    return _now_ms() - $start < $time_ms ? $result : { error => $error };
                 };
             },
         };

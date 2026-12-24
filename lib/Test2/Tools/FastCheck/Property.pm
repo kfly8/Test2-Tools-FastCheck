@@ -6,13 +6,15 @@ use v5.36;
 # src/check/property/_internals/ToFrequency.ts
 #
 # Result of a run: undef in case of success, an instance of Precondition when
-# skipped, { error => ... } in case of failure.
+# skipped, { error => ... } in case of failure. When the predicate returns something
+# awaitable, the run lasts until it is settled: nothing above has to be asynchronous.
 
 use Exporter 'import';
 use Scalar::Util qw(blessed);
 use Test2::Tools::FastCheck::Arbitrary qw(is_arbitrary);
 use Test2::Tools::FastCheck::Arbitrary::Tuple qw(tuple);
 use Test2::Tools::FastCheck::Arbitrary::Wrappers qw(no_undef_as_context remove_undef_context);
+use Test2::Tools::FastCheck::Awaitable qw(wait_if_needed);
 use Test2::Tools::FastCheck::Precondition qw(is_precondition_failure);
 use Test2::Tools::FastCheck::Stream;
 use Test2::Tools::FastCheck::Util qw(fail);
@@ -54,7 +56,7 @@ sub run ($self, $value) {
         local $@;
         return { error => FAILED_BY_RETURNING_FALSE }
             if eval {
-                $output = $self->{predicate}->($value);
+                $output = wait_if_needed(scalar $self->{predicate}->($value));
                 1;
             } && defined $output && !$output;
 

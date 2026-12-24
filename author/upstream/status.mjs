@@ -75,7 +75,7 @@ async function findChangedValues(directory) {
   fs.mkdirSync(output);
   await run('node', ['generate.mjs', output], directory);
 
-  return Object.fromEntries(['arbitraries', 'scenarios'].map((kind) => {
+  return Object.fromEntries(['arbitraries', 'scenarios', 'asynchronous'].map((kind) => {
     const before = readJson(path.join(root, 't/parity', `${kind}.json`));
     const after = readJson(path.join(output, `${kind}.json`));
     const names = Object.keys(before);
@@ -167,10 +167,11 @@ function describe({ ported, target, missing, removed, values, history, problems 
   }
   if (removed?.length > 0) parts.push('## Removed from fast-check', list(removed));
   if (values) {
-    const { arbitraries, scenarios } = values;
-    parts.push('## Values', `Given the same seeds, ${arbitraries.changed.length} of the ${arbitraries.total} arbitraries and ${scenarios.changed.length} of the ${scenarios.total} executions of \`t/parity.t\` give different results.`);
+    const { arbitraries, scenarios, asynchronous } = values;
+    const executions = [...scenarios.changed, ...asynchronous.changed];
+    parts.push('## Values', `Given the same seeds, ${arbitraries.changed.length} of the ${arbitraries.total} arbitraries and ${executions.length} of the ${scenarios.total + asynchronous.total} executions of \`t/parity\` give different results.`);
     if (arbitraries.changed.length > 0) parts.push(list(arbitraries.changed));
-    if (scenarios.changed.length > 0) parts.push('Executions:', list(scenarios.changed));
+    if (executions.length > 0) parts.push('Executions:', list(executions));
   }
   if (history) {
     const rows = [...history.modules].sort().map(([module, files]) => `| \`${module}\` | ${files.map((file) => `\`${file}\``).join('<br>')} |`);

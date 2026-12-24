@@ -1,8 +1,11 @@
 {
-  "Perl has no promises": [
-    "asyncModelRun", "asyncProperty", "asyncStringify", "hasAsyncToStringMethod", "scheduledModelRun", "scheduler",
-    "schedulerFor"
+  "property accepts asynchronous predicates, and stringify never has to wait": [
+    "asyncProperty", "asyncStringify", "hasAsyncToStringMethod"
   ],
+  "Deprecated: they depend on how many promises are chained by the code under test": [
+    "Scheduler#waitAll", "Scheduler#waitOne"
+  ],
+  "Only needed by React, act can be called by the test itself": ["scheduler.act", "schedulerFor.act"],
   "Perl has no typed arrays": [
     "bigInt64Array", "bigUint64Array", "float32Array", "float64Array", "int16Array", "int32Array", "int8Array",
     "uint16Array", "uint32Array", "uint8Array", "uint8ClampedArray", "anything.withTypedArray", "object.withTypedArray"
