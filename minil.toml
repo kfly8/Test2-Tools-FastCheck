@@ -2,6 +2,7 @@ name = "Test2-Tools-FastCheck"
 badges = ["github-actions/test.yml", "metacpan"]
 authority = "cpan:KFLY"
 license = "mit"
+homepage = "https://fastcheck.kobaken.co/"
 
 module_maker="ModuleBuildTiny"
 static_install = "auto"
