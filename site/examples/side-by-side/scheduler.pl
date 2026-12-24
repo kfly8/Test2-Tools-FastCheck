@@ -1,7 +1,9 @@
 use v5.36;
+use Test2::Tools::FastCheck;
 use Future;
 use List::Util qw(sum0);
-use Test2::Tools::FastCheck;
+
+sub save ($n) { Future->done($n) }
 
 # Two increments at the same time
 fc->assert(
@@ -9,11 +11,13 @@ fc->assert(
         fc->scheduler,
         fc->array(fc->nat(9), max_length => 5),
         sub ($s, $numbers) {
-            my $total = 0;
-            my $save  = $s->schedule_function(save => sub ($n) { Future->done($n) });
-            my $add   = sub ($n) {
+            my $total      = 0;
+            my $save_later = $s->schedule_function(save => \&save);
+            my $add        = sub ($n) {
                 my $before = $total;
-                return $save->($n)->on_done(sub ($saved) { $total = $before + $saved });
+                return $save_later->($n)->on_done(sub ($saved) {
+                    $total = $before + $saved;
+                });
             };
 
             my @running;

@@ -1,5 +1,9 @@
+
+import fc from 'fast-check';
+
 const show = async (arb) => {
-  for (const value of await fc.sample(arb, { seed: 1, numRuns: 4 })) console.log(fc.stringify(value));
+  const values = await fc.sample(arb, { seed: 1, numRuns: 4 });
+  for (const value of values) console.log(fc.stringify(value));
   console.log('');
 };
 

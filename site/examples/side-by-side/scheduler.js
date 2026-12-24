@@ -1,3 +1,10 @@
+
+import fc from 'fast-check';
+
+const sum = (numbers) => numbers.reduce((a, b) => a + b, 0);
+
+async function save(n) { return n; }
+
 // Two increments at the same time
 await fc.assert(
   fc.property(
@@ -5,10 +12,12 @@ await fc.assert(
     fc.array(fc.nat(9), { maxLength: 5 }),
     async (s, numbers) => {
       let total = 0;
-      const save = s.scheduleFunction(async function save(n) { return n; });
+      const saveLater = s.scheduleFunction(save);
       const add = (n) => {
         const before = total;
-        return save(n).then((saved) => { total = before + saved; });
+        return saveLater(n).then((saved) => {
+          total = before + saved;
+        });
       };
 
       const running = [];
@@ -17,7 +26,7 @@ await fc.assert(
         if (n % 2 === 0) await s.waitNext(1);
       }
       await s.waitIdle();
-      return total === numbers.reduce((a, b) => a + b, 0);
+      return total === sum(numbers);
     },
   ),
   { seed: 7 },

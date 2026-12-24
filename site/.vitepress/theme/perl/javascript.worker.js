@@ -1,15 +1,15 @@
 // Runs code based on fast-check, next to the one running Perl
 import * as fc from 'fast-check';
 import { compareOne } from './compare.js';
+import { runModule } from './javascript.js';
 
 const print = (...values) =>
   self.postMessage({ output: `${values.map((v) => (typeof v === 'string' ? v : fc.stringify(v))).join(' ')}\n` });
-const AsyncFunction = (async () => {}).constructor;
 
 const actions = {
   async script(code) {
     try {
-      await new AsyncFunction('fc', 'console', code)(fc, { log: print, error: print, warn: print });
+      await runModule(code, fc, { log: print, error: print, warn: print });
       return { died: false };
     } catch (error) {
       print(String(error?.message ?? error));

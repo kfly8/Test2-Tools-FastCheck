@@ -1,9 +1,22 @@
-const { tree } = fc.letrec((tie) => ({
-  tree: fc.oneof({ depthSize: 'small', withCrossShrink: true }, fc.nat(9), tie('node')),
-  node: fc.tuple(tie('tree'), tie('tree')),
-}));
 
-const depth = (t) => (Array.isArray(t) ? 1 + Math.max(...t.map(depth)) : 0);
+import fc from 'fast-check';
+const { max } = Math;
+
+const { tree } = fc.letrec((tie) => {
+  return {
+    tree: fc.oneof(
+      { depthSize: 'small', withCrossShrink: true },
+      fc.nat(9),
+      tie('node'),
+    ),
+    node: fc.tuple(tie('tree'), tie('tree')),
+  };
+});
+
+const depth = (t) => {
+  if (!Array.isArray(t)) return 0;
+  return 1 + max(...t.map(depth));
+};
 
 await fc.assert(
   fc.property(tree, (t) => depth(t) < 3),

@@ -2,7 +2,8 @@ use v5.36;
 use Test2::Tools::FastCheck;
 
 sub show ($arb) {
-    say fc->stringify($_) for fc->sample($arb, seed => 1, num_runs => 4);
+    my @values = fc->sample($arb, seed => 1, num_runs => 4);
+    say fc->stringify($_) for @values;
     say '';
 }
 

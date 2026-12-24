@@ -77,6 +77,7 @@ function run() {
 .side-by-side h3 { margin: 0; padding: 10px 16px 0; font-size: 13px; line-height: 20px; color: var(--vp-c-text-2); }
 .side-by-side-panes { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); border-top: 1px solid var(--vp-c-divider); }
 .side-by-side-panes > :nth-child(even) { border-left: 1px solid var(--vp-c-divider); }
+.side-by-side-panes :deep(.cm-editor) { font-size: 13px; }
 .verdict { margin: 0; padding: 8px 16px; font-size: 14px; font-weight: 600; }
 .verdict.is-same { background: var(--vp-c-green-soft); color: var(--vp-c-green-1); }
 .verdict.is-different { background: var(--vp-c-red-soft); color: var(--vp-c-red-1); }
