@@ -2,5 +2,7 @@ Revision history for Perl extension Test2-Tools-FastCheck
 
 {{$NEXT}}
 
+v0.0.1 2026-12-24T14:35:36Z
+
     - original version: port of fast-check v5.0.1
 
