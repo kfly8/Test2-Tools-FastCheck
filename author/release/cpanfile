@@ -2,3 +2,4 @@
 requires 'Minilla', '== v3.3.2';
 requires 'Module::Build::Tiny', '== 0.053';
 requires 'Pod::Markdown::Github', '== 0.04';
+requires 'Software::License', '== 0.104007';    # for the MIT one
