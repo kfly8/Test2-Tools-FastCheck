@@ -60,9 +60,9 @@ the modules fail otherwise.
 - Actions: `.github/workflows/actions.lock`, written by [gh actions-lock](https://github.com/github/gh-actions-lock).
   Run it after having changed a `uses:`. Dependabot updates both, every month.
 - npm: `package-lock.json`, installed by `npm ci --ignore-scripts`.
-- CPAN, for what gets published: `author/release/` (Minilla) and `site/` (Future) have a `cpanfile` and a
-  `cpanfile.snapshot`. After a change, run `carton install` in a copy of the directory, with the minor version of Perl
-  used by the workflow, and copy the snapshot back.
+- CPAN, for what gets published: `author/release/` (Minilla) and `site/` (Future) have a `cpanfile`, and an index of
+  CPAN reduced to what it needs, `02packages.details.txt`. `cpm` cannot install anything else. After having changed the
+  `cpanfile`, run `perl author/lock.pl author/release` or `perl author/lock.pl site`, with Perl 5.42 and Carton.
 - CPAN, for the tests: nothing is locked, on purpose. They have to fail when a new version of a dependency breaks the
   module, as it would for the users. These jobs can only read the repository, and publish nothing.
 

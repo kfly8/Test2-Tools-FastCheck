@@ -65,7 +65,7 @@ jobs:
       - uses: shogo82148/actions-setup-perl@v1.44.6
         with:
           perl-version: "5.42.3" # exact, to get the same archive
-      - run: cpm install -g --with-configure --resolver snapshot --no-default-resolvers
+      - run: cpm install -g --no-default-resolvers --resolver 02packages,02packages.details.txt,https://cpan.metacpan.org
         working-directory: author/release
       - run: |
           for directory in first second; do

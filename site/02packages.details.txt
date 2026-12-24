@@ -1,0 +1,35 @@
+File:         02packages.details.txt
+URL:          http://www.perl.com/CPAN/modules/02packages.details.txt
+Description:  Package names found in cpanfile.snapshot
+Columns:      package name, version, path
+Intended-For: Automated fetch routines, namespace documentation.
+Written-By:   Carton v1.0.35
+Line-Count:   26
+Last-Updated: Thu Dec 24 13:44:19 2026
+
+Future                             0.54  P/PE/PEVANS/Future-0.54.tar.gz
+Future::Exception                  0.54  P/PE/PEVANS/Future-0.54.tar.gz
+Future::Mutex                      0.54  P/PE/PEVANS/Future-0.54.tar.gz
+Future::PP                         0.54  P/PE/PEVANS/Future-0.54.tar.gz
+Future::Utils                      0.54  P/PE/PEVANS/Future-0.54.tar.gz
+Module::Build                    0.4234  L/LE/LEONT/Module-Build-0.4234.tar.gz
+Module::Build::Base              0.4234  L/LE/LEONT/Module-Build-0.4234.tar.gz
+Module::Build::Compat            0.4234  L/LE/LEONT/Module-Build-0.4234.tar.gz
+Module::Build::Config            0.4234  L/LE/LEONT/Module-Build-0.4234.tar.gz
+Module::Build::Cookbook          0.4234  L/LE/LEONT/Module-Build-0.4234.tar.gz
+Module::Build::Dumper            0.4234  L/LE/LEONT/Module-Build-0.4234.tar.gz
+Module::Build::Notes             0.4234  L/LE/LEONT/Module-Build-0.4234.tar.gz
+Module::Build::Platform::aix     0.4234  L/LE/LEONT/Module-Build-0.4234.tar.gz
+Module::Build::Platform::cygwin  0.4234  L/LE/LEONT/Module-Build-0.4234.tar.gz
+Module::Build::Platform::darwin  0.4234  L/LE/LEONT/Module-Build-0.4234.tar.gz
+Module::Build::Platform::Default 0.4234  L/LE/LEONT/Module-Build-0.4234.tar.gz
+Module::Build::Platform::MacOS   0.4234  L/LE/LEONT/Module-Build-0.4234.tar.gz
+Module::Build::Platform::os2     0.4234  L/LE/LEONT/Module-Build-0.4234.tar.gz
+Module::Build::Platform::Unix    0.4234  L/LE/LEONT/Module-Build-0.4234.tar.gz
+Module::Build::Platform::VMS     0.4234  L/LE/LEONT/Module-Build-0.4234.tar.gz
+Module::Build::Platform::VOS     0.4234  L/LE/LEONT/Module-Build-0.4234.tar.gz
+Module::Build::Platform::Windows 0.4234  L/LE/LEONT/Module-Build-0.4234.tar.gz
+Module::Build::PodParser         0.4234  L/LE/LEONT/Module-Build-0.4234.tar.gz
+Module::Build::PPMMaker          0.4234  L/LE/LEONT/Module-Build-0.4234.tar.gz
+Test::Future                       0.54  P/PE/PEVANS/Future-0.54.tar.gz
+Test::Future::Deferred             0.54  P/PE/PEVANS/Future-0.54.tar.gz
