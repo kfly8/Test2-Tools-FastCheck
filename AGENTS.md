@@ -100,7 +100,7 @@ npm run dev
 - Blocks of code starting by ```` ```perl run ````, ```` ```perl run fails ```` and ```` ```perl samples ```` can be executed by the
   readers. `npm run check` makes sure that they pass, fail, or generate values.
 - `examples/side-by-side/`: each line of the JavaScript has its counterpart on the same line of the Perl, or an empty
-  one. Keep them under 67 characters, what fits in half of a laptop's screen.
+  one. Up to 67 characters fit in half of a laptop's screen.
 - `reference.md` comes from the documentation of the module. Do not explain property-based testing: refer to the
   documentation of fast-check.
 - zeroperl cannot load modules written in C. `site/perl/` has the replacements.
