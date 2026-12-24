@@ -1,4 +1,4 @@
-# Publishes a release on GitHub, given an existing tag: gh workflow run release --ref 0.01
+# Publishes a tag on CPAN, then on GitHub. Started by tagpr.yml, or by hand: gh workflow run release --ref v0.0.1
 name: release
 on:
   workflow_dispatch:
@@ -6,6 +6,12 @@ permissions: {}
 concurrency:
   group: release-${{ github.ref }}
 jobs:
+  test:
+    if: github.ref_type == 'tag'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/test.yml
+
   build:
     if: github.ref_type == 'tag'
     permissions:
@@ -14,19 +20,45 @@ jobs:
       id-token: write
     uses: ./.github/workflows/release-build.yml
 
-  # Apart from the build, so that nothing coming from CPAN runs with the permission to write
-  publish:
-    needs: build
+  # Apart from the build, so that nothing coming from CPAN runs with what it takes to publish. The jobs running the
+  # tests could replace the artifact: check that it comes from release-build.yml.
+  pause:
+    needs: [test, build]
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    environment: pause # has the token, and only accepts the tags of the versions
+    permissions:
+      attestations: read
+    steps:
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          name: release-${{ github.ref_name }}
+          path: release
+      - &verify
+        run: |
+          gh attestation verify release/*.tar.gz --repo "$GITHUB_REPOSITORY" --source-ref "$GITHUB_REF" \
+            --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/release-build.yml"
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - uses: skaji/action-pause-upload@v1.0.0
+        with:
+          files: release/*.tar.gz
+          pause-token: ${{ secrets.PAUSE_TOKEN }}
+
+  # Another job, to be able to run it again: PAUSE does not accept the same file twice
+  github:
+    needs: pause
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     permissions:
+      attestations: read
       contents: write
     steps:
       - uses: actions/download-artifact@v8.0.2
         with:
           name: release-${{ github.ref_name }}
           path: release
-      - run: gh release create "$TAG" release/* --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes
+      - *verify
+      - run: gh release create "$GITHUB_REF_NAME" release/*.tar.gz --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.ref_name }}

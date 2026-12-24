@@ -17,7 +17,6 @@ jobs:
     steps:
       - uses: actions/checkout@v7.0.1
         with:
-          fetch-depth: 0 # the contributors come from the history
           persist-credentials: false
       - uses: shogo82148/actions-setup-perl@v1.44.6
         with:
@@ -26,7 +25,8 @@ jobs:
           enable-modules-cache: false
       - run: cpm install -g --no-default-resolvers --resolver 02packages,02packages.details.txt,https://cpan.metacpan.org
         working-directory: author/release
-      - run: minil dist --no-test # test.yml has tested the commit, with several versions of Perl
+      # From the files of the tag as they are: tagpr.yml has prepared them, and release.yml runs the tests
+      - run: minil dist --skip-prepare --no-test
       - run: test -f "$ARCHIVE" # the tag has to be the version of the module
       - uses: actions/attest@v4.2.2
         with:
