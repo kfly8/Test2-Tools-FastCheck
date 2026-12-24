@@ -33,6 +33,7 @@ Paths are relative to `packages/fast-check/src` for fast-check and to
 
 Specific to JavaScript: `asyncProperty`, `asyncModelRun`, `scheduler`, `scheduledModelRun`, typed arrays, `set`, `map`,
 boxed values, promises, null prototypes, `AbortSignal`, execution contexts passed to predicates.
+`author/upstream/not-ported.json` has the exact list, for the functions and the constraints.
 
 ## Deliberate differences
 
@@ -74,6 +75,24 @@ Inherited limitations, on purpose:
 the shrink path for a few predicates, and the shrink of values without any context. `canon.mjs` and `ParityCanon.pm` turn values
 into the same text. Avoid Unicode properties whose content changes between versions of Unicode: Perl and Node do not
 always follow the same one.
+
+## Knowing what is left to port
+
+Every Monday, `.github/workflows/upstream.yml` compares the port with the latest version of fast-check. It files an issue
+labelled `upstream` when there is a new version, or when a function, a constraint or a method is missing. The issue lists:
+
+- what the type definitions of fast-check have and the port does not, `not-ported.json` excluded,
+- the arbitraries and the executions of `t/parity.t` giving other results with the new version,
+- the sources that changed, and the modules coming from them according to their headers.
+
+There is at most one opened issue, updated when something changes. Once closed, nothing is filed again for this version.
+A comparison only covers what `author/parity` and the type definitions show: read the changelog too.
+
+```sh
+cd author/upstream && npm install
+npm run status             # or: npm run status 5.1.0
+gh workflow run upstream   # -f dry_run=true to only print what would be filed
+```
 
 ## Moving to another version of fast-check
 

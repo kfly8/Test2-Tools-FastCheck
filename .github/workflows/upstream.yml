@@ -1,0 +1,62 @@
+# Compares the port with the latest version of fast-check, and files an issue when something is left to port
+name: upstream
+on:
+  schedule:
+    - cron: "17 0 * * 1"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version of fast-check, the latest one by default
+        type: string
+      dry_run:
+        description: Only print what would be filed
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: upstream
+jobs:
+  status:
+    runs-on: ubuntu-latest
+    outputs:
+      todo: ${{ steps.status.outputs.todo }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: shogo82148/actions-setup-perl@v1
+        with:
+          perl-version: "5.42"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm install --ignore-scripts --no-audit --no-fund
+        working-directory: author/upstream
+      - id: status
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          node author/upstream/status.mjs "$VERSION"
+          cat author/upstream/report/report.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: report
+          path: author/upstream/report
+
+  # Apart from the other job, so that nothing coming from npm runs with the permission to write
+  issue:
+    needs: status
+    if: needs.status.outputs.todo == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: report
+          path: author/upstream/report
+      - run: node author/upstream/issue.mjs ${{ inputs.dry_run && '--dry-run' || '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}

@@ -1,0 +1,9 @@
+{
+  "private": true,
+  "type": "module",
+  "description": "Finds what is left to port from fast-check, and files an issue about it",
+  "scripts": {
+    "status": "node status.mjs"
+  },
+  "dependencies": { "typescript": "6.0.3" }
+}

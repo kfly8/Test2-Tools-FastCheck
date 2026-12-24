@@ -4,7 +4,7 @@ use v5.36;
 
 # Ported from src/arbitrary/_internals/ArrayArbitrary.ts, src/arbitrary/array.ts,
 # src/arbitrary/uniqueArray.ts, src/arbitrary/sparseArray.ts,
-# src/arbitrary/_internals/implementations/{Noop,SliceBased}SlicedGenerator.ts and
+# src/arbitrary/_internals/implementations/{NoopSliced,SlicedBased}Generator.ts and
 # src/arbitrary/_internals/helpers/{CustomEqual,StrictlyEqual,SameValue,SameValueZero}Set.ts
 
 use parent 'Test2::Tools::FastCheck::Arbitrary';

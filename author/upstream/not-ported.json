@@ -1,0 +1,20 @@
+{
+  "Perl has no promises": [
+    "asyncModelRun", "asyncProperty", "asyncStringify", "hasAsyncToStringMethod", "scheduledModelRun", "scheduler",
+    "schedulerFor"
+  ],
+  "Perl has no typed arrays": [
+    "bigInt64Array", "bigUint64Array", "float32Array", "float64Array", "int16Array", "int32Array", "int8Array",
+    "uint16Array", "uint32Array", "uint8Array", "uint8ClampedArray", "anything.withTypedArray", "object.withTypedArray"
+  ],
+  "Perl has no Map, no Set and no boxed values": [
+    "map", "set", "anything.withBoxedValues", "anything.withMap", "anything.withSet", "object.withBoxedValues",
+    "object.withMap", "object.withSet"
+  ],
+  "Hashes have no prototype": [
+    "anything.withNullPrototype", "dictionary.noNullPrototype", "entityGraph.noNullPrototype",
+    "object.withNullPrototype", "record.noNullPrototype"
+  ],
+  "Time::Piece has no invalid date": ["date.noInvalidDate"],
+  "Errors are included by default, replaced by no_error_in_report": ["defaultReporter.includeErrorInReport"]
+}

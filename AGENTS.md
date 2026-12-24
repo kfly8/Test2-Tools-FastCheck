@@ -10,6 +10,8 @@ Read [PORTING.md](PORTING.md) before changing anything under `lib/`.
   fails, the port is wrong, not the fixtures. Never edit `t/parity/*.json` by hand.
 - Any difference with fast-check has to be deliberate, listed in `PORTING.md`, and in the
   documentation if users can notice it.
+- The header of each module lists the sources it comes from (`src/arbitrary/{uuid,ulid}.ts`). Keep it exact:
+  `author/upstream` relies on it to tell which modules a new version of fast-check affects.
 - A generated value depends on how many random numbers have been consumed before it. Do not
   reorder calls to `$mrng->next_int`, nor calls to `generate`.
 - Do not iterate on hashes without sorting the keys: runs have to be reproducible.
@@ -41,8 +43,10 @@ does not fit on the line of a pair (`key => $x ? ... : ...`), give it a name fir
 prove -l t/parity.t                              # comparison with fast-check, 10 seconds
 PARITY_ONLY="array,ip v6" prove -l t/parity.t    # only some of its cases
 prove -l t                                       # everything
-camello format lib t site/perl && camello check lib t site/perl    # layout and lint, checked by the CI
+camello format lib t site/perl author/upstream    # layout, checked by the CI
+camello check lib t site/perl author/upstream     # lint, checked by the CI
 cd author/parity && npm install && npm run generate    # records the fixtures again
+cd author/upstream && npm install && npm run status    # what is left to port
 ```
 
 ## Site
