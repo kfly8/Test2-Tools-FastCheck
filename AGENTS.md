@@ -94,9 +94,12 @@ gh attestation verify Test2-Tools-FastCheck-v0.0.1.tar.gz --repo kfly8/Test2-Too
 
 ## Site
 
-`site/` is the documentation, published by `.github/workflows/site.yml` on
-<https://kfly8.github.io/Test2-Tools-FastCheck/>. Perl runs there thanks to zeroperl, a build of Perl 5.42 for
-WebAssembly: `npm run assets` gathers the modules it needs, and has to be executed again when `lib/` or `site/perl/` change.
+`site/` is the documentation, published by `.github/workflows/site.yml` on <https://fastcheck.kobaken.co/>: GitHub Pages
+serves it, the domain is in the settings of the repository, and Cloudflare has a `CNAME` to `kfly8.github.io` without
+its proxy, as GitHub could not renew the certificate through it.
+
+Perl runs there thanks to zeroperl, a build of Perl 5.42 for WebAssembly: `npm run assets` gathers the modules it needs,
+and has to be executed again when `lib/` or `site/perl/` change.
 
 ```sh
 cd site && npm ci

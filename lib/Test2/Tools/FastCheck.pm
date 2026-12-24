@@ -175,7 +175,7 @@ Given the same seed, both produce the same values and the same counterexamples, 
 L</DIFFERENCES WITH FAST-CHECK>. Its documentation is worth reading: most of it applies here,
 once C<fc.camelCase({ minLength: 1 })> is written C<< fc->snake_case(min_length => 1) >>.
 
-L<The website|https://kfly8.github.io/Test2-Tools-FastCheck/> has a guide, with examples to edit and run in a browser.
+L<The website|https://fastcheck.kobaken.co/> has a guide, with examples to edit and run in a browser.
 
 =head1 FUNCTIONS
 
