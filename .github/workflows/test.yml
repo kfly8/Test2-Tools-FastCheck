@@ -71,6 +71,10 @@ jobs:
           enable-modules-cache: false
       - run: cpm install -g --no-default-resolvers --resolver 02packages,02packages.details.txt,https://cpan.metacpan.org
         working-directory: author/release
+      # tagpr goes on when minil prepare fails: its pull request would release META.json with the previous version
+      - run: |
+          version=$(jq --raw-output .version META.json)
+          grep --fixed-strings --line-regexp "our \$VERSION = \"$version\";" lib/Test2/Tools/FastCheck.pm
       - run: minil prepare v999.0.0
       - run: |
           for directory in first second; do

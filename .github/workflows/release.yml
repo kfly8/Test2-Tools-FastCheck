@@ -5,6 +5,9 @@ on:
 permissions: {}
 concurrency:
   group: release-${{ github.ref }}
+env:
+  # Not release/*.tar.gz: only the upload to PAUSE includes the hidden files, which would not have been verified
+  ARCHIVE: release/Test2-Tools-FastCheck-${{ github.ref_name }}.tar.gz
 jobs:
   test:
     if: github.ref_type == 'tag'
@@ -36,13 +39,13 @@ jobs:
           path: release
       - &verify
         run: |
-          gh attestation verify release/*.tar.gz --repo "$GITHUB_REPOSITORY" --source-ref "$GITHUB_REF" \
+          gh attestation verify "$ARCHIVE" --repo "$GITHUB_REPOSITORY" --source-ref "$GITHUB_REF" \
             --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/release-build.yml"
         env:
           GH_TOKEN: ${{ github.token }}
       - uses: skaji/action-pause-upload@v1.0.0
         with:
-          files: release/*.tar.gz
+          files: ${{ env.ARCHIVE }}
           pause-token: ${{ secrets.PAUSE_TOKEN }}
 
   # Another job, to be able to run it again: PAUSE does not accept the same file twice
@@ -59,6 +62,6 @@ jobs:
           name: release-${{ github.ref_name }}
           path: release
       - *verify
-      - run: gh release create "$GITHUB_REF_NAME" release/*.tar.gz --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes
+      - run: gh release create "$GITHUB_REF_NAME" "$ARCHIVE" --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes
         env:
           GH_TOKEN: ${{ github.token }}
