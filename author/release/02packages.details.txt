@@ -4,12 +4,14 @@ Description:  Package names found in cpanfile.snapshot
 Columns:      package name, version, path
 Intended-For: Automated fetch routines, namespace documentation.
 Written-By:   Carton v1.0.35
-Line-Count:   165
-Last-Updated: Thu Dec 24 13:46:52 2026
+Line-Count:   208
+Last-Updated: Thu Dec 24 16:12:40 2026
 
 App::cpanminus                   1.7049  M/MI/MIYAGAWA/App-cpanminus-1.7049.tar.gz
 Class::Method::Modifiers           2.15  E/ET/ETHER/Class-Method-Modifiers-2.15.tar.gz
 common::sense                      3.75  M/ML/MLEHMANN/common-sense-3.75.tar.gz
+Data::OptList                     0.115  R/RJ/RJBS/Data-OptList-0.115.tar.gz
+Data::Section                  0.200008  R/RJ/RJBS/Data-Section-0.200008.tar.gz
 Data::Section::Simple              0.07  M/MI/MIYAGAWA/Data-Section-Simple-0.07.tar.gz
 ExtUtils::Config                  0.010  L/LE/LEONT/ExtUtils-Config-0.010.tar.gz
 ExtUtils::Config::MakeMaker       0.010  L/LE/LEONT/ExtUtils-Config-0.010.tar.gz
@@ -94,18 +96,59 @@ Moo::HandleMoose::FakeMetaClass   undef  H/HA/HAARG/Moo-2.005005.tar.gz
 Moo::Object                       undef  H/HA/HAARG/Moo-2.005005.tar.gz
 Moo::Role                      2.005005  H/HA/HAARG/Moo-2.005005.tar.gz
 Moo::sification                   undef  H/HA/HAARG/Moo-2.005005.tar.gz
+MRO::Compat                        0.15  H/HA/HAARG/MRO-Compat-0.15.tar.gz
 oo                                undef  H/HA/HAARG/Moo-2.005005.tar.gz
+Params::SomeUtil                   1.12  P/PL/PLICEASE/Params-SomeUtil-1.12.tar.gz
 Pod::Markdown                     3.400  R/RW/RWSTAUNER/Pod-Markdown-3.400.tar.gz
 Pod::Markdown::Github              0.04  M/MI/MINIMAL/Pod-Markdown-Github-0.04.tar.gz
 Pod::Perldoc::ToMarkdown          3.400  R/RW/RWSTAUNER/Pod-Markdown-3.400.tar.gz
 Role::Tiny                     2.002005  H/HA/HAARG/Role-Tiny-2.002005.tar.gz
 Role::Tiny::With               2.002005  H/HA/HAARG/Role-Tiny-2.002005.tar.gz
+Software::License              0.104007  L/LE/LEONT/Software-License-0.104007.tar.gz
+Software::License::AGPL_3      0.104007  L/LE/LEONT/Software-License-0.104007.tar.gz
+Software::License::Apache_1_1  0.104007  L/LE/LEONT/Software-License-0.104007.tar.gz
+Software::License::Apache_2_0  0.104007  L/LE/LEONT/Software-License-0.104007.tar.gz
+Software::License::Artistic_1_0 0.104007  L/LE/LEONT/Software-License-0.104007.tar.gz
+Software::License::Artistic_1_0_Perl 0.104007  L/LE/LEONT/Software-License-0.104007.tar.gz
+Software::License::Artistic_2_0 0.104007  L/LE/LEONT/Software-License-0.104007.tar.gz
+Software::License::BSD         0.104007  L/LE/LEONT/Software-License-0.104007.tar.gz
+Software::License::CC0_1_0     0.104007  L/LE/LEONT/Software-License-0.104007.tar.gz
+Software::License::Custom      0.104007  L/LE/LEONT/Software-License-0.104007.tar.gz
+Software::License::EUPL_1_1    0.104007  L/LE/LEONT/Software-License-0.104007.tar.gz
+Software::License::EUPL_1_2    0.104007  L/LE/LEONT/Software-License-0.104007.tar.gz
+Software::License::FreeBSD     0.104007  L/LE/LEONT/Software-License-0.104007.tar.gz
+Software::License::GFDL_1_2    0.104007  L/LE/LEONT/Software-License-0.104007.tar.gz
+Software::License::GFDL_1_3    0.104007  L/LE/LEONT/Software-License-0.104007.tar.gz
+Software::License::GPL_1       0.104007  L/LE/LEONT/Software-License-0.104007.tar.gz
+Software::License::GPL_2       0.104007  L/LE/LEONT/Software-License-0.104007.tar.gz
+Software::License::GPL_3       0.104007  L/LE/LEONT/Software-License-0.104007.tar.gz
+Software::License::ISC         0.104007  L/LE/LEONT/Software-License-0.104007.tar.gz
+Software::License::LGPL_2_1    0.104007  L/LE/LEONT/Software-License-0.104007.tar.gz
+Software::License::LGPL_3_0    0.104007  L/LE/LEONT/Software-License-0.104007.tar.gz
+Software::License::MIT         0.104007  L/LE/LEONT/Software-License-0.104007.tar.gz
+Software::License::Mozilla_1_0 0.104007  L/LE/LEONT/Software-License-0.104007.tar.gz
+Software::License::Mozilla_1_1 0.104007  L/LE/LEONT/Software-License-0.104007.tar.gz
+Software::License::Mozilla_2_0 0.104007  L/LE/LEONT/Software-License-0.104007.tar.gz
+Software::License::None        0.104007  L/LE/LEONT/Software-License-0.104007.tar.gz
+Software::License::OpenSSL     0.104007  L/LE/LEONT/Software-License-0.104007.tar.gz
+Software::License::Perl_5      0.104007  L/LE/LEONT/Software-License-0.104007.tar.gz
+Software::License::PostgreSQL  0.104007  L/LE/LEONT/Software-License-0.104007.tar.gz
+Software::License::QPL_1_0     0.104007  L/LE/LEONT/Software-License-0.104007.tar.gz
+Software::License::SSLeay      0.104007  L/LE/LEONT/Software-License-0.104007.tar.gz
+Software::License::Sun         0.104007  L/LE/LEONT/Software-License-0.104007.tar.gz
+Software::License::Zlib        0.104007  L/LE/LEONT/Software-License-0.104007.tar.gz
+Software::LicenseUtils         0.104007  L/LE/LEONT/Software-License-0.104007.tar.gz
 Sub::Defer                     2.006009  H/HA/HAARG/Sub-Quote-2.006009.tar.gz
+Sub::Exporter                     0.992  R/RJ/RJBS/Sub-Exporter-0.992.tar.gz
+Sub::Exporter::Util               0.992  R/RJ/RJBS/Sub-Exporter-0.992.tar.gz
+Sub::Install                      0.929  R/RJ/RJBS/Sub-Install-0.929.tar.gz
 Sub::Quote                     2.006009  H/HA/HAARG/Sub-Quote-2.006009.tar.gz
 Term::Encoding                     0.03  M/MI/MIYAGAWA/Term-Encoding-0.03.tar.gz
 Text::MicroTemplate                0.24  K/KA/KAZUHO/Text-MicroTemplate-0.24.tar.gz
 Text::MicroTemplate::EncodedString 0.24  K/KA/KAZUHO/Text-MicroTemplate-0.24.tar.gz
 Text::MicroTemplate::File         undef  K/KA/KAZUHO/Text-MicroTemplate-0.24.tar.gz
+Text::Template                     1.61  M/MS/MSCHOUT/Text-Template-1.61.tar.gz
+Text::Template::Preprocess         1.61  M/MS/MSCHOUT/Text-Template-1.61.tar.gz
 TOML                               0.97  K/KA/KARUPA/TOML-0.97.tar.gz
 TOML::Parser                       0.91  K/KA/KARUPA/TOML-Parser-0.91.tar.gz
 TOML::Parser::Tokenizer           undef  K/KA/KARUPA/TOML-Parser-0.91.tar.gz
