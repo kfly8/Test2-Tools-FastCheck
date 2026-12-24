@@ -15,20 +15,22 @@ on 'test' => sub {
     requires 'Test2::V0', '0.000147';
 };
 
-# What t/async covers. Its tests are skipped when they are not installed: using the distribution, or
-# installing it, does not require any of them.
-on 'develop' => sub {
-    requires 'AnyEvent';
-    requires 'AnyEvent::Future';
-    requires 'Coro';
-    requires 'EV';
-    requires 'Future', '0.49';
-    requires 'Future::AsyncAwait', '0.66';
-    requires 'Future::IO';
-    requires 'Future::Mojo';
-    requires 'IO::Async';
-    requires 'Mojolicious', '9.0';
-    requires 'Promise::ES6';
-    requires 'Promise::XS';
-    requires 'Promises';
+# What t/async covers. Using the distribution, or installing it, does not require any of them.
+#   cpm install -g --feature async && ASYNC_TESTS=required prove -l t/async
+feature 'async', 'Tests with the event loops and the classes of promises' => sub {
+    on 'test' => sub {
+        requires 'AnyEvent';
+        requires 'AnyEvent::Future';
+        requires 'Coro';
+        requires 'EV';
+        requires 'Future', '0.49';
+        requires 'Future::AsyncAwait', '0.66';
+        requires 'Future::IO';
+        requires 'Future::Mojo';
+        requires 'IO::Async';
+        requires 'Mojolicious', '9.0';
+        requires 'Promise::ES6';
+        requires 'Promise::XS';
+        requires 'Promises';
+    };
 };

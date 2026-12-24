@@ -1,0 +1,2 @@
+# Bundled with the Perl running in the browser, see scripts/assets.mjs
+requires 'Future', '== 0.54';

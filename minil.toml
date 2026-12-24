@@ -8,6 +8,8 @@ markdown_maker = "Pod::Markdown::Github"
 
 [release]
 branch = "main"
+# The archive to upload is the one built and attested by .github/workflows/release.yml, see AGENTS.md
+do_not_upload_to_cpan = true
 
 [FileGatherer]
 exclude_match = ['^author/', '^AGENTS\.md$', '^\.github/', '^site/']

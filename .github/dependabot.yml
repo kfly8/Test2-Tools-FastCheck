@@ -1,0 +1,12 @@
+# Also updates .github/workflows/actions.lock. The versions of fast-check are up to upstream.yml.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ["*"]
