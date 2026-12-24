@@ -13,6 +13,7 @@ export default defineConfig({
   lang: 'en',
   cleanUrls: true,
   lastUpdated: true,
+  head: [['link', { rel: 'icon', type: 'image/svg+xml', href: '/Test2-Tools-FastCheck/icon.svg' }]],
   srcExclude: ['node_modules/**'],
   markdown: { config: runnableFences },
   vite: {
