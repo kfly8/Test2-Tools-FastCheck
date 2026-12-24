@@ -20,7 +20,7 @@ hero:
 
 ## Try it here
 
-This test has a bug: `sort` compares strings by default. Run it, then fix it with `sort { $a <=> $b } @$xs` and run it
+This test has a bug: `sort` compares strings by default. Run it, then fix it with `sort { $a <=> $b } @$numbers` and run it
 again. Perl runs in your browser: the first run downloads it.
 
 ```perl run fails
@@ -28,8 +28,8 @@ use v5.36;
 use Test2::V0;
 use Test2::Tools::FastCheck;
 
-property 'sorts numbers' => [ fc->array(fc->nat) ], sub ($xs) {
-    my @sorted = sort @$xs;
+property 'sorts numbers' => [ fc->array(fc->nat) ], sub ($numbers) {
+    my @sorted = sort @$numbers;
 
     for my $i (1 .. $#sorted) {
         ok $sorted[ $i - 1 ] <= $sorted[$i], "$sorted[$i - 1] comes before $sorted[$i]";

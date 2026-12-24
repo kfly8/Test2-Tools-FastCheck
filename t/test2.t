@@ -25,7 +25,7 @@ subtest success => sub {
     is outcome(sub {
         $result = property
            'reverse' => [ fc->array(fc->nat) ],
-           sub ($xs) { is [ reverse reverse @$xs ], $xs }
+           sub ($numbers) { is [ reverse reverse @$numbers ], $numbers }
     }),
        { name => 'reverse', pass => T(), line => E(), diag => '', todo => 0 },
        'one passing assertion, whatever the number of runs';

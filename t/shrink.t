@@ -49,7 +49,7 @@ subtest 'shrinking challenge' => sub {
                 && grep { $_ == 0 } @sorted;
     };
 
-    my ($distinct) = minimal([ fc->array(fc->integer) ], sub ($xs) { uniq(@$xs) < 3 });
+    my ($distinct) = minimal([ fc->array(fc->integer) ], sub ($numbers) { uniq(@$numbers) < 3 });
     is scalar @$distinct, 3, 'distinct: length';
     ok $consecutive->(@$distinct), 'distinct: values' or diag fc->stringify($distinct);
 
@@ -72,7 +72,7 @@ subtest 'shrinking challenge' => sub {
     is scalar(map { @$_ } @$nested), 11, 'nestedlists';
 
     my ($reverse) =
-            minimal([ fc->array(fc->integer) ], sub ($xs) { "@{[ reverse @$xs ]}" eq "@$xs" });
+            minimal([ fc->array(fc->integer) ], sub ($numbers) { "@{[ reverse @$numbers ]}" eq "@$numbers" });
     is [ sort { $a <=> $b } map { abs } @$reverse ], [ 0, 1 ], 'reverse';
 };
 

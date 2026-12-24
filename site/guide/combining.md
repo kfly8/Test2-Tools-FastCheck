@@ -23,8 +23,8 @@ fc->nat(100)->filter(sub ($n) { $n % 3 != 0 })
 The next arbitrary depends on the first value. Here, an array and one of its positions:
 
 ```perl samples
-fc->array(fc->nat(9), min_length => 1)->chain(sub ($xs) {
-    fc->tuple(fc->constant($xs), fc->nat($#$xs))
+fc->array(fc->nat(9), min_length => 1)->chain(sub ($numbers) {
+    fc->tuple(fc->constant($numbers), fc->nat($#$numbers))
 })
 ```
 

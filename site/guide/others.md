@@ -11,8 +11,10 @@ use Test2::V0;
 use Test2::Tools::FastCheck;
 
 property 'map and grep can be swapped' => [ fc->array(fc->nat), fc->func(fc->nat), fc->func(fc->boolean) ],
-    sub ($xs, $f, $is_kept) {
-        is [ map { $f->($_) } grep { $is_kept->($_) } @$xs ], [ grep { $is_kept->($_) } map { $f->($_) } @$xs ];
+    sub ($numbers, $transform, $is_kept) {
+        my @grep_first = map { $transform->($_) } grep { $is_kept->($_) } @$numbers;
+        my @map_first  = grep { $is_kept->($_) } map { $transform->($_) } @$numbers;
+        is \@grep_first, \@map_first;
     };
 
 done_testing;
@@ -60,11 +62,11 @@ use v5.36;
 use Test2::V0;
 use Test2::Tools::FastCheck;
 
-property 'never above 100' => [ fc->context, fc->array(fc->nat(60)) ], sub ($ctx, $xs) {
+property 'never above 100' => [ fc->context, fc->array(fc->nat(60)) ], sub ($ctx, $numbers) {
     my $total = 0;
 
-    for my $x (@$xs) {
-        $total += $x;
+    for my $number (@$numbers) {
+        $total += $number;
         $ctx->log("total: $total");
     }
 

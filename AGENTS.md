@@ -14,6 +14,7 @@ Read [PORTING.md](PORTING.md) before changing anything under `lib/`.
   reorder calls to `$mrng->next_int`, nor calls to `generate`.
 - Do not iterate on hashes without sorting the keys: runs have to be reproducible.
 - Code, comments and documentation are in English.
+- In the examples, name the values after what they are: `$numbers` or `$words`, not `$xs`.
 
 ## Layout
 

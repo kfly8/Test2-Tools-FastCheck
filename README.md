@@ -10,8 +10,8 @@ use v5.36;
 use Test2::V0;
 use Test2::Tools::FastCheck;
 
-property 'reversing twice gives the original list' => [ fc->array(fc->integer) ], sub ($xs) {
-    is [ reverse reverse @$xs ], $xs;
+property 'reversing twice gives the same list' => [ fc->array(fc->integer) ], sub ($numbers) {
+    is [ reverse reverse @$numbers ], $numbers;
 };
 
 done_testing;
@@ -25,8 +25,8 @@ makes the property fail, it looks for a simpler input still failing before repor
 That step is called shrinking.
 
 ```perl
-property 'sorts numbers' => [ fc->array(fc->nat) ], sub ($xs) {
-    my @sorted = sort @$xs;    # oops, sorts them as strings
+property 'sorts numbers' => [ fc->array(fc->nat) ], sub ($numbers) {
+    my @sorted = sort @$numbers;    # oops, sorts them as strings
     ok !(grep { $sorted[$_] < $sorted[ $_ - 1 ] } 1 .. $#sorted), 'sorted';
 };
 
@@ -74,7 +74,7 @@ Each report comes with a line such as
 Pass these parameters to `property` to directly start from the counterexample:
 
 ```perl
-property 'sorts numbers' => [ fc->array(fc->nat) ], sub ($xs) { ... },
+property 'sorts numbers' => [ fc->array(fc->nat) ], sub ($numbers) { ... },
     seed => 258, path => "0:1:2:6", end_on_failure => 1;
 ```
 

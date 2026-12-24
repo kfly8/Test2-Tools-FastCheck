@@ -193,7 +193,7 @@ subtest chain => sub {
     my $arb = fc->integer(min => 1, max => 100)
             ->chain(sub ($n) { fc->array(fc->constant($n), min_length => $n, max_length => $n) });
 
-    my $details = fc->check(fc->property($arb, sub ($xs) { @$xs < 5 }), seed => 1);
+    my $details = fc->check(fc->property($arb, sub ($numbers) { @$numbers < 5 }), seed => 1);
     is $details->{counterexample}, [ [ (5) x 5 ] ], 'shrinks the source';
 };
 

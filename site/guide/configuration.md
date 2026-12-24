@@ -66,7 +66,7 @@ say fc->stringify($_) for fc->sample(fc->email_address, 3);
 
 fc->log_statistics(fc->statistics(
     fc->array(fc->nat),
-    sub ($xs) { @$xs == 0 ? 'empty' : @$xs < 5 ? 'less than 5' : '5 or more' },
+    sub ($numbers) { @$numbers == 0 ? 'empty' : @$numbers < 5 ? 'less than 5' : '5 or more' },
     num_runs => 1000,
 ));
 ```

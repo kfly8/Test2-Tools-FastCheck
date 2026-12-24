@@ -166,9 +166,9 @@ subtest 'equal values' => sub {
     fc->check(
         fc->property(
             $changing,
-            sub ($xs) {
+            sub ($items) {
                 ++$calls;
-                push @$xs, $calls if $calls < 3;
+                push @$items, $calls if $calls < 3;
                 1;
             }
         ),
