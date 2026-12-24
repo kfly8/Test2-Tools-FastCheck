@@ -1,4 +1,5 @@
 package Test2::Tools::FastCheck::Plugin;
+
 use v5.36;
 
 # Ported from src/check/plugin/{LifeCycle,EqualValues}Plugins.ts and
@@ -22,46 +23,67 @@ sub _now_ms () { 1000 * Time::HiRes::clock_gettime(Time::HiRes::CLOCK_MONOTONIC(
 
 sub _run_with_hooks ($hooks, $nested_run, $value) {
     my (@afters, $result);
+
     {
         local $@;
+
         my $ok = eval {
             for my $hook (@{ $hooks->{before} }) {
                 my $teardown = $hook->{code}->();
-                push @afters, { index => $hook->{index}, code => $teardown } if ref $teardown eq 'CODE';
+                push @afters, { index => $hook->{index}, code => $teardown }
+                    if ref $teardown eq 'CODE';
             }
+
             1;
         };
+
         $result = { error => $@ } unless $ok;
     }
+
     $result = $nested_run->($value) unless defined $result;
+
     for my $hook (reverse sort { $a->{index} <=> $b->{index} } @afters, @{ $hooks->{after} }) {
         local $@;
-        eval { $hook->{code}->(); 1 } or $result = { error => $@ };
+        eval {
+            $hook->{code}->();
+            1;
+        } or $result = { error => $@ };
     }
+
     return $result;
 }
 
 sub _life_cycle_plugin ($kind, $code) {
     return sub ($index, $store) {
-        my $hooks    = $store->{+__PACKAGE__};
+        my $hooks    = $store->{ +__PACKAGE__ };
         my $is_first = !$hooks || $hooks->{last_index} != $index - 1;
-        $hooks = $store->{+__PACKAGE__} = { before => [], after => [] } if $is_first;
+
+        $hooks = $store->{ +__PACKAGE__ } = { before => [], after => [] } if $is_first;
         $hooks->{last_index} = $index;
         push @{ $hooks->{$kind} }, { index => $index, code => $code };
         return {} unless $is_first;
-        return { decorate_run => sub ($nested_run) { sub ($value) { _run_with_hooks($hooks, $nested_run, $value) } } };
+
+        return {
+            decorate_run => sub ($nested_run) {
+                sub ($value) { _run_with_hooks($hooks, $nested_run, $value) }
+            }
+        };
     };
 }
 
 # The function may return another one, to be called after the run
 sub before_each ($code) { _life_cycle_plugin(before => $code) }
-sub after_each  ($code) { _life_cycle_plugin(after  => $code) }
+sub after_each ($code) { _life_cycle_plugin(after => $code) }
 
 # ---------------------------------------------------------------------------
 
 sub unbiased () {
     return sub ($index, $store) {
-        return { decorate_generate => sub ($nested_generate) { sub ($mrng, $run_id) { $nested_generate->($mrng, undef) } } };
+        return {
+            decorate_generate => sub ($nested_generate) {
+                sub ($mrng, $run_id) { $nested_generate->($mrng, undef) }
+            }
+        };
     };
 }
 
@@ -77,14 +99,18 @@ sub _equal_values_plugin ($skip_runs) {
                 return sub ($value) {
                     my $string = stringify($value);
                     my $case   = $covered{$string};
+
                     if ($case && !$case->{is_changing}) {
                         return $case->{result} if !$skip_runs || defined $case->{result};
                         return Test2::Tools::FastCheck::Precondition->new;
                     }
-                    my $result = $nested_run->($value);
+
+                    my $result       = $nested_run->($value);
                     my $string_after = stringify($value);
+
                     $covered{$string}       = { is_changing => 1 } if $string ne $string_after;
-                    $covered{$string_after} = { result => $result };
+                    $covered{$string_after} = { result      => $result };
+
                     return $result;
                 };
             },
@@ -93,7 +119,7 @@ sub _equal_values_plugin ($skip_runs) {
 }
 
 sub ignore_equal_values () { _equal_values_plugin(!!0) }
-sub skip_equal_values ()   { _equal_values_plugin(!!1) }
+sub skip_equal_values () { _equal_values_plugin(!!1) }
 
 # ---------------------------------------------------------------------------
 # Time limits. A run is never stopped in the middle.
@@ -101,6 +127,7 @@ sub skip_equal_values ()   { _equal_values_plugin(!!1) }
 
 sub interrupt_after_time_limit ($time_limit_ms, @args) {
     my $options = parse_options('fc->interrupt_after_time_limit', ['fail_on_interrupt'], \@args);
+
     return sub ($index, $store) {
         my ($limit, $was_interrupted);
         return {
@@ -115,8 +142,10 @@ sub interrupt_after_time_limit ($time_limit_ms, @args) {
             on_all_runs_complete => sub ($details) {
                 return if $details->{failed} || !$details->{interrupted} || !$was_interrupted;
                 return if !$options->{fail_on_interrupt} && $details->{num_runs} != 0;
-                my $message = "Property interrupted after $details->{num_runs} tests\n{ seed => $details->{seed} }";
-                die Test2::Tools::FastCheck::Failure->new(build_error_message($details, $message), $details);
+                my $message =
+                    "Property interrupted after $details->{num_runs} tests\n{ seed => $details->{seed} }";
+                die Test2::Tools::FastCheck::Failure->new(
+                    build_error_message($details, $message), $details);
             },
         };
     };
@@ -130,7 +159,8 @@ sub timeout ($time_ms) {
                     my $start  = _now_ms();
                     my $result = $nested_run->($value);
                     return $result if _now_ms() - $start < $time_ms;
-                    return { error => "Property timeout: exceeded limit of $time_ms milliseconds" };
+                    return {
+                        error => "Property timeout: exceeded limit of $time_ms milliseconds" };
                 };
             },
         };
@@ -146,7 +176,8 @@ sub run_collector ($on_collect, $run_predicate) {
                     my $result = $run_predicate ? $nested_run->($value) : undef;
                     return $result if is_precondition_failure($result);
                     $on_collect->($value);
-                    return defined $result ? Test2::Tools::FastCheck::Precondition->new(!!1) : undef;
+                    return
+                        defined $result ? Test2::Tools::FastCheck::Precondition->new(!!1) : undef;
                 };
             },
         };

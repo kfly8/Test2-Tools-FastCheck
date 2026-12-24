@@ -1,4 +1,5 @@
 package Test2::Tools::FastCheck::Precondition;
+
 use v5.36;
 
 # Ported from src/check/precondition/{Pre,PreconditionFailure}.ts

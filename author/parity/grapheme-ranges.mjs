@@ -26,6 +26,7 @@ function format(packed) {
 fs.writeFileSync(
   process.argv[2],
   `package Test2::Tools::FastCheck::GraphemeRanges;
+
 use v5.36;
 
 # Generated from src/arbitrary/_internals/data/GraphemeRanges.ts of fast-check v${version}
@@ -39,7 +40,12 @@ use Exporter 'import';
 our @EXPORT_OK = qw(autonomous_grapheme_ranges autonomous_decomposable_grapheme_ranges);
 
 sub _parse ($source) {
-    return [ map { my ($from, $to) = split /-/; [ hex $from, hex($to // $from) ] } split ' ', $source ];
+    return [
+        map {
+            my ($from, $to) = split /-/;
+            [ hex $from, hex($to // $from) ]
+        } split(' ', $source)
+    ];
 }
 
 sub autonomous_grapheme_ranges () { state $ranges = _parse(<<'RANGES') }

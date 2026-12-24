@@ -1,4 +1,5 @@
 package Test2::Tools::FastCheck::Arbitrary::Tuple;
+
 use v5.36;
 
 # Ported from src/arbitrary/_internals/TupleArbitrary.ts and src/arbitrary/tuple.ts
@@ -11,9 +12,13 @@ use Test2::Tools::FastCheck::Util qw(fail);
 use Test2::Tools::FastCheck::Value qw(clone_if_needed set_clone_method);
 
 our @EXPORT_OK = qw(tuple tuple_shrink);
+
 BEGIN { *import = \&Exporter::import }
 
-use constant { Value => 'Test2::Tools::FastCheck::Value', Stream => 'Test2::Tools::FastCheck::Stream' };
+use constant {
+    Value  => 'Test2::Tools::FastCheck::Value',
+    Stream => 'Test2::Tools::FastCheck::Stream'
+};
 
 sub new ($class, @arbs) { bless { arbs => \@arbs }, $class }
 
@@ -25,19 +30,34 @@ sub _to_value (@items) {
 }
 
 sub _make_it_cloneable ($vs, $items) {
-    return set_clone_method($vs, sub { _make_it_cloneable([ map { $_->value } @$items ], $items) });
+    return set_clone_method(
+        $vs,
+        sub {
+            _make_it_cloneable([ map { $_->value } @$items ], $items);
+        }
+    );
 }
 
 sub tuple_shrink ($arbs, $value, $context) {
     my $ctxs = ref $context eq 'ARRAY' ? $context : [];
-    return Stream->join_all(map {
-        my $index = $_;
-        Stream->lazy(sub {
-            $arbs->[$index]->shrink($value->[$index], $ctxs->[$index])->map(sub ($v) {
-                _to_value(map { $_ == $index ? $v : Value->new(clone_if_needed($value->[$_]), $ctxs->[$_]) } 0 .. $#$arbs);
+
+    return Stream->join_all(
+        map {
+            my $index = $_;
+
+            Stream->lazy(sub {
+                $arbs->[$index]->shrink($value->[$index], $ctxs->[$index])->map(sub ($v) {
+                    _to_value(
+                        map {
+                            $_ == $index
+                                ? $v
+                                : Value->new(clone_if_needed($value->[$_]), $ctxs->[$_])
+                        } 0 .. $#$arbs
+                    );
+                });
             });
-        });
-    } 0 .. $#$arbs);
+        } 0 .. $#$arbs
+    );
 }
 
 sub generate ($self, $mrng, $bias_factor) {

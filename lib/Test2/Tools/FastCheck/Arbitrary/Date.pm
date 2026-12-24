@@ -1,4 +1,5 @@
 package Test2::Tools::FastCheck::Arbitrary::Date;
+
 use v5.36;
 
 # Ported from src/arbitrary/date.ts
@@ -21,8 +22,10 @@ use constant {
 
 sub _to_epoch ($label, $bound) {
     my $epoch = blessed($bound) && $bound->can('epoch') ? $bound->epoch : $bound;
-    fail("fc->date $label must be a number of seconds since the epoch, or an object having a method epoch")
-        if ref $epoch || $epoch !~ /\A-?[0-9]+\z/;
+    fail(
+        "fc->date $label must be a number of seconds since the epoch, or an object having a method epoch"
+    ) if ref $epoch || $epoch !~ /\A-?[0-9]+\z/;
+
     return $epoch + 0;
 }
 
@@ -31,9 +34,13 @@ sub date (@args) {
     my $min = defined $c->{min} ? _to_epoch('min', $c->{min}) : DEFAULT_MIN;
     my $max = defined $c->{max} ? _to_epoch('max', $c->{max}) : DEFAULT_MAX;
     fail('fc->date max must be greater or equal to min') if $min > $max;
+
     return integer(min => $min, max => $max)->map(
         sub ($epoch) { scalar Time::Piece::gmtime($epoch) },
-        sub ($date) { assert_unmappable(blessed($date) && $date->isa('Time::Piece')); $date->epoch },
+        sub ($date) {
+            assert_unmappable(blessed($date) && $date->isa('Time::Piece'));
+            $date->epoch;
+        },
     );
 }
 

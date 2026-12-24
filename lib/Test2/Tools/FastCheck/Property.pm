@@ -1,4 +1,5 @@
 package Test2::Tools::FastCheck::Property;
+
 use v5.36;
 
 # Ported from src/check/property/Property.ts, src/check/property/_internals/PropertyImplem.ts and
@@ -23,7 +24,9 @@ our @EXPORT_OK = qw(property is_property run_id_to_frequency);
 use constant FAILED_BY_RETURNING_FALSE =>
     'Property failed by returning false (end it with "return;" if its result is not meant to be checked)';
 
-sub is_property ($v) { !!(blessed($v) && $v->can('run') && $v->can('generate') && $v->can('shrink')) }
+sub is_property ($v) {
+    !!(blessed($v) && $v->can('run') && $v->can('generate') && $v->can('shrink'));
+}
 
 sub run_id_to_frequency ($run_id) { 2 + int(log($run_id + 1) * 0.4342944819032518) }
 
@@ -39,26 +42,37 @@ sub shrink ($self, $value) {
     my $context = $value->context;
     return Test2::Tools::FastCheck::Stream->nil
         if !defined $context && !$self->{arb}->can_shrink_without_context($value->value_);
-    return $self->{arb}->shrink($value->value_, remove_undef_context($context))->map(\&no_undef_as_context);
+    return $self->{arb}->shrink($value->value_, remove_undef_context($context))
+        ->map(\&no_undef_as_context);
 }
 
 sub run ($self, $value) {
     my ($output, $error);
+
     {
         local $@;
         return { error => FAILED_BY_RETURNING_FALSE }
-            if eval { $output = $self->{predicate}->($value); 1 } && defined $output && !$output;
+            if eval {
+                $output = $self->{predicate}->($value);
+                1;
+            } && defined $output && !$output;
+
         return undef if $@ eq '' && !ref $@;
+
         $error = $@;
     }
+
     return is_precondition_failure($error) ? $error : { error => $error };
 }
 
 sub property (@args) {
     my $predicate = pop @args;
-    fail('fc->property expects its last parameter to be a code reference')     unless ref $predicate eq 'CODE';
+    fail('fc->property expects its last parameter to be a code reference')
+        unless ref $predicate eq 'CODE';
+
     is_arbitrary($_) || fail('fc->property expects to receive only arbitraries') for @args;
     my @arbs = map { Test2::Tools::FastCheck::Arbitrary::AlwaysShrinkable->new($_) } @args;
+
     return __PACKAGE__->new(tuple(@arbs), sub ($values) { scalar $predicate->(@$values) });
 }
 

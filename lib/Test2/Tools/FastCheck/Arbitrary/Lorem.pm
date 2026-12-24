@@ -1,4 +1,5 @@
 package Test2::Tools::FastCheck::Arbitrary::Lorem;
+
 use v5.36;
 
 # Ported from src/arbitrary/lorem.ts and src/arbitrary/_internals/mappers/WordsToLorem.ts
@@ -35,6 +36,7 @@ sub _words_unmapper ($word_arb, $value) {
             $_ .= ',';
             assert_unmappable($word_arb->can_shrink_without_context($_));
         }
+
         $_;
     } split / /, $value, -1;
 }
@@ -42,30 +44,45 @@ sub _words_unmapper ($word_arb, $value) {
 sub lorem (@args) {
     my $c = parse_options('fc->lorem', [qw(max_count mode size)], \@args);
     my ($max_count, $mode) = ($c->{max_count}, $c->{mode} // 'words');
-    fail('fc->lorem has to produce at least one word or sentence') if defined $max_count && $max_count < 1;
-    fail("fc->lorem received an unknown mode '$mode'") unless $mode eq 'words' || $mode eq 'sentences';
+    fail('fc->lorem has to produce at least one word or sentence')
+        if defined $max_count && $max_count < 1;
+    fail("fc->lorem received an unknown mode '$mode'")
+        unless $mode eq 'words' || $mode eq 'sentences';
 
     my $word_arb = oneof(map { { arbitrary => constant($_->[0]), weight => $_->[1] } } @WORDS);
     my @size     = (min_length => 1, max_length => $max_count, size => $c->{size});
+
     if ($mode eq 'words') {
         return array($word_arb, @size)->map(
-            sub ($words) { join ' ', map { s/,\z//r } @$words },
-            sub ($value) { assert_unmappable(is_string($value)); [ _words_unmapper($word_arb, $value) ] },
+            sub ($words) {
+                join ' ', map { s/,\z//r } @$words;
+            },
+            sub ($value) {
+                assert_unmappable(is_string($value));
+                [ _words_unmapper($word_arb, $value) ];
+            },
         );
     }
+
     my $sentence_arb = array($word_arb, min_length => 1, size => 'small')->map(
         sub ($words) { ucfirst(join(' ', @$words) =~ s/,\z//r) . '.' },
         sub ($value) {
-            assert_unmappable(is_string($value) && $value =~ /\A[^a-z].*[^,]\.\z/s || $value =~ /\A[^a-z,]\.\z/);
+            assert_unmappable(is_string($value) && $value =~ /\A[^a-z].*[^,]\.\z/s
+                    || $value =~ /\A[^a-z,]\.\z/);
             my @words = split / /, lcfirst(substr $value, 0, -1), -1;
+
             # The comma can only have been dropped from the last word
             my ($last) = _words_unmapper($word_arb, pop @words);
             return [ @words, $last ];
         },
     );
+
     return array($sentence_arb, @size)->map(
         sub ($sentences) { join ' ', @$sentences },
-        sub ($value) { assert_unmappable(is_string($value)); [ split /(?<=\.) /, $value, -1 ] },
+        sub ($value) {
+            assert_unmappable(is_string($value));
+            [ split /(?<=\.) /, $value, -1 ];
+        },
     );
 }
 

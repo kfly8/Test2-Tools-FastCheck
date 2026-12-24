@@ -1,4 +1,5 @@
 package Test2::Tools::FastCheck::Stream;
+
 use v5.36;
 
 # Lazy sequence of candidates, replaces the iterators used by fast-check
@@ -29,6 +30,7 @@ sub lazy ($class, $producer) {
             $stream   = $producer->();
             $producer = undef;
         }
+
         return scalar $stream->();
     });
 }
@@ -40,6 +42,7 @@ sub join_all ($class, @streams) {
             return $item if defined $item;
             shift @streams;
         }
+
         return undef;
     });
 }
@@ -56,6 +59,7 @@ sub filter ($self, $predicate) {
         while (defined(my $item = $self->())) {
             return $item if $predicate->($item);
         }
+
         return undef;
     });
 }
@@ -66,6 +70,7 @@ sub drop ($self, $count) {
             --$count;
             defined $self->() or $count = 0, return undef;
         }
+
         return scalar $self->();
     });
 }
@@ -76,7 +81,11 @@ sub take ($self, $count) {
 
 sub to_list ($self) {
     my @items;
-    while (defined(my $item = $self->())) { push @items, $item }
+
+    while (defined(my $item = $self->())) {
+        push @items, $item;
+    }
+
     return @items;
 }
 

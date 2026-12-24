@@ -1,4 +1,5 @@
 package Test2::Tools::FastCheck::Arbitrary::Object;
+
 use v5.36;
 
 # Ported from src/arbitrary/{record,dictionary,object,anything,json,jsonValue}.ts,
@@ -22,44 +23,55 @@ use Test2::Tools::FastCheck::Arbitrary::String qw(string);
 use Test2::Tools::FastCheck::Arbitrary::Tuple qw(tuple);
 use Test2::Tools::FastCheck::Size qw(create_depth_identifier);
 use Test2::Tools::FastCheck::Stringify qw(stringify);
-use Test2::Tools::FastCheck::Util qw(assert_unmappable fail is_boolean is_number is_string ordered_pairs parse_options);
+use Test2::Tools::FastCheck::Util
+    qw(assert_unmappable fail is_boolean is_number is_string ordered_pairs parse_options);
 
 our @EXPORT_OK = qw(record dictionary object anything json json_value);
 
 my $NO_KEY = \'no key';
+
 sub _is_no_key ($value) { ref $value && refaddr($value) == refaddr($NO_KEY) }
 
 sub record ($model, @args) {
     my $c     = parse_options('fc->record', ['required_keys'], \@args);
     my @pairs = ordered_pairs('fc->record', $model);
     my @keys  = map { $_->[0] } @pairs;
-    is_arbitrary($_->[1]) || fail("fc->record expects an arbitrary for the key '$_->[0]'") for @pairs;
+
+    is_arbitrary($_->[1]) || fail("fc->record expects an arbitrary for the key '$_->[0]'")
+        for @pairs;
 
     my %known    = map { $_ => 1 } @keys;
     my %required = map { $_ => 1 } $c->{required_keys} ? @{ $c->{required_keys} } : @keys;
+
     for my $key (sort keys %required) {
-        fail("fc->record: required_keys cannot reference keys that have not been defined in the model: '$key'")
-            unless $known{$key};
+        fail(
+            "fc->record: required_keys cannot reference keys that have not been defined in the model: '$key'"
+        ) unless $known{$key};
     }
-    return tuple(map { $required{ $_->[0] } ? $_->[1] : option($_->[1], nil => $NO_KEY) } @pairs)->map(
-        sub ($values) {
-            my %record;
-            for my $index (0 .. $#keys) {
-                my $value = $values->[$index];
-                $record{ $keys[$index] } = $value unless _is_no_key($value);
-            }
-            return \%record;
-        },
-        sub ($record) {
-            assert_unmappable(ref $record eq 'HASH');
-            assert_unmappable(!grep { !$known{$_} } keys %$record);
-            return [ map { exists $record->{$_} ? $record->{$_} : $NO_KEY } @keys ];
-        },
-    );
+
+    return tuple(map { $required{ $_->[0] } ? $_->[1] : option($_->[1], nil => $NO_KEY) } @pairs)
+        ->map(
+            sub ($values) {
+                my %record;
+
+                for my $index (0 .. $#keys) {
+                    my $value = $values->[$index];
+                    $record{ $keys[$index] } = $value unless _is_no_key($value);
+                }
+
+                return \%record;
+            },
+            sub ($record) {
+                assert_unmappable(ref $record eq 'HASH');
+                assert_unmappable(!grep { !$known{$_} } keys %$record);
+                return [ map { exists $record->{$_} ? $record->{$_} : $NO_KEY } @keys ];
+            },
+        );
 }
 
 sub dictionary ($key_arb, $value_arb, @args) {
     my $c = parse_options('fc->dictionary', [qw(min_keys max_keys size depth_identifier)], \@args);
+
     return unique_array(
         tuple($key_arb, $value_arb),
         min_length       => $c->{min_keys},
@@ -68,7 +80,9 @@ sub dictionary ($key_arb, $value_arb, @args) {
         selector         => sub ($entry) { "$entry->[0]" },
         depth_identifier => $c->{depth_identifier},
     )->map(
-        sub ($entries) { +{ map { $_->[0] => $_->[1] } @$entries } },
+        sub ($entries) {
+            +{ map { $_->[0] => $_->[1] } @$entries };
+        },
         sub ($hash) {
             assert_unmappable(ref $hash eq 'HASH');
             return [ map { [ $_, $hash->{$_} ] } sort keys %$hash ];
@@ -84,11 +98,15 @@ my @OBJECT_CONSTRAINTS = qw(
 sub _qualified_constraints ($label, @args) {
     my $c      = parse_options($label, \@OBJECT_CONSTRAINTS, \@args);
     my $string = sub { string(size => $c->{size}, unit => $c->{string_unit}) };
+
     return {
         %$c,
         key    => $c->{key} // $string->(),
         values => $c->{values} // [
-            boolean(), max_safe_integer(), double(), $string->(),
+            boolean(),
+            max_safe_integer(),
+            double(),
+            $string->(),
             oneof($string->(), constant(undef), constant(undef)),
         ],
     };
@@ -97,27 +115,47 @@ sub _qualified_constraints ($label, @args) {
 sub _build_anything ($c) {
     my $depth_identifier = create_depth_identifier();
     my @size             = (size => $c->{size}, depth_identifier => $depth_identifier);
-    my $base             = oneof(
+
+    my $base = oneof(
         @{ $c->{values} },
         $c->{with_big_int} ? big_int() : (),
-        $c->{with_date}    ? date()    : (),
+        $c->{with_date} ? date() : (),
     );
+
     return letrec(sub ($tie) {
         my $as_string = sub { $tie->('anything')->map(\&stringify) };
+
         return {
             anything => oneof(
-                { max_depth => $c->{max_depth}, depth_size => $c->{depth_size}, depth_identifier => $depth_identifier },
+                {
+                    max_depth        => $c->{max_depth},
+                    depth_size       => $c->{depth_size},
+                    depth_identifier => $depth_identifier
+                },
                 $base,
                 $tie->('array'),
                 $tie->('object'),
                 $c->{with_object_string} ? $as_string->() : (),
-                $c->{with_sparse_array} ? sparse_array($tie->('anything'), max_num_elements => $c->{max_keys}, @size) : (),
+                $c->{with_sparse_array}
+                ? sparse_array($tie->('anything'), max_num_elements => $c->{max_keys}, @size)
+                : (),
             ),
-            keys => $c->{with_object_string}
-            ? oneof({ arbitrary => $c->{key}, weight => 10 }, { arbitrary => $as_string->(), weight => 1 })
+            keys =>
+                $c->{with_object_string}
+            ? oneof(
+                {
+                    arbitrary => $c->{key},
+                    weight    => 10
+                },
+                {
+                    arbitrary => $as_string->(),
+                    weight    => 1
+                }
+                )
             : $c->{key},
             array  => array($tie->('anything'), max_length => $c->{max_keys}, @size),
-            object => dictionary($tie->('keys'), $tie->('anything'), max_keys => $c->{max_keys}, @size),
+            object =>
+                dictionary($tie->('keys'), $tie->('anything'), max_keys => $c->{max_keys}, @size),
         };
     })->{anything};
 }
@@ -126,7 +164,13 @@ sub anything (@args) { _build_anything(_qualified_constraints('fc->anything', @a
 
 sub object (@args) {
     my $c = _qualified_constraints('fc->object', @args);
-    return dictionary($c->{key}, _build_anything($c), max_keys => $c->{max_keys}, size => $c->{size});
+
+    return dictionary(
+        $c->{key},
+        _build_anything($c),
+        max_keys => $c->{max_keys},
+        size     => $c->{size}
+    );
 }
 
 my @JSON_CONSTRAINTS = qw(depth_size max_depth string_unit);
@@ -135,15 +179,24 @@ sub json_value (@args) {
     my $c                = parse_options('fc->json_value', \@JSON_CONSTRAINTS, \@args);
     my $string           = string(unit => $c->{string_unit});
     my $depth_identifier = create_depth_identifier();
-    my $base = oneof(boolean(), double(no_default_infinity => 1, no_nan => 1), $string, constant(undef));
+    my $base =
+        oneof(boolean(), double(no_default_infinity => 1, no_nan => 1), $string, constant(undef));
+
     return letrec(sub ($tie) {
         return {
             value => oneof(
-                { max_depth => $c->{max_depth}, depth_size => $c->{depth_size}, depth_identifier => $depth_identifier },
-                $base, $tie->('array'), $tie->('object'),
+                {
+                    max_depth        => $c->{max_depth},
+                    depth_size       => $c->{depth_size},
+                    depth_identifier => $depth_identifier
+                },
+                $base,
+                $tie->('array'),
+                $tie->('object'),
             ),
             array  => array($tie->('value'), depth_identifier => $depth_identifier),
-            object => dictionary($string, $tie->('value'), depth_identifier => $depth_identifier),
+            object =>
+                dictionary($string, $tie->('value'), depth_identifier => $depth_identifier),
         };
     })->{value};
 }
@@ -152,15 +205,29 @@ sub json_value (@args) {
 sub _to_json ($value) {
     return 'null' unless defined $value;
     return '[' . join(',', map { _to_json($_) } @$value) . ']' if ref $value eq 'ARRAY';
-    return '{' . join(',', map { _json_string($_) . ':' . _to_json($value->{$_}) } sort keys %$value) . '}'
+    return
+        '{'
+        . join(',', map { _json_string($_) . ':' . _to_json($value->{$_}) } sort keys %$value) . '}'
         if ref $value eq 'HASH';
+
     return $value ? 'true' : 'false' if is_boolean($value);
-    return $value == 0 ? '0' : Test2::Tools::FastCheck::Stringify::shortest_number($value) if is_number($value);
+    return $value == 0 ? '0' : Test2::Tools::FastCheck::Stringify::shortest_number($value)
+        if is_number($value);
+
     return _json_string($value);
 }
 
 sub _json_string ($s) {
-    state %escapes = ("\n" => '\n', "\r" => '\r', "\t" => '\t', "\f" => '\f', "\b" => '\b', '"' => '\"', '\\' => '\\\\');
+    state %escapes = (
+        "\n" => '\n',
+        "\r" => '\r',
+        "\t" => '\t',
+        "\f" => '\f',
+        "\b" => '\b',
+        '"'  => '\"',
+        '\\' => '\\\\'
+    );
+
     $s =~ s/([\x00-\x1f"\\])/$escapes{$1} \/\/ sprintf('\\u%04x', ord $1)/ge;
     return qq{"$s"};
 }

@@ -1,4 +1,5 @@
 package Test2::Tools::FastCheck::Random;
+
 use v5.36;
 
 # Ported from src/random/generator/Random.ts and from pure-rand v8.4.2:
@@ -32,6 +33,7 @@ sub next_int ($self, $min, $max) {
     my $num_values = $range_size + 1;
     my ($max_high, $max_low) = ($num_values >> 32, $num_values & 0xffffffff);
     my ($high, $low);
+
     do {
         $high = _uniform($rng, $max_high + 1);
         $low  = _uniform($rng, 4294967296);
@@ -46,20 +48,30 @@ sub next_int ($self, $min, $max) {
 sub next_int64 ($self, $min, $max) {
     my $rng  = $self->{rng};
     my $diff = $max - $min + 1;
+
     if ($diff <= 4294967296) {
         my $value = $rng->next + 2147483648;
         return $value + $min if $value < $diff;
         return $value % $diff + $min if $value + $diff < 4294967296;
+
         my $max_accepted = 4294967296 - 4294967296 % $diff;
         $value = $rng->next + 2147483648 while $value >= $max_accepted;
+
         return $value % $diff + $min;
     }
-    my $draw  = sub { my $high = $rng->next + 2147483648; ($high << 32) | ($rng->next + 2147483648) };
+
+    my $draw = sub {
+        my $high = $rng->next + 2147483648;
+        ($high << 32) | ($rng->next + 2147483648);
+    };
+
     my $value = $draw->();
     return $value + $min if $value < $diff;
     return $value % $diff + $min if $value <= UINT64_MAX - $diff;
+
     my $num_rejected = (UINT64_MAX % $diff + 1) % $diff;
     $value = $draw->() while $value > UINT64_MAX - $num_rejected;
+
     return $value % $diff + $min;
 }
 
@@ -69,19 +81,24 @@ sub next_big_int ($self, $min, $max) {
     my $diff           = $max - $min + 1;
     my $num_values     = Math::BigInt->new(4294967296);
     my $num_iterations = 1;
+
     while ($num_values < $diff) {
         $num_values = $num_values * 4294967296;
         ++$num_iterations;
     }
+
     my $draw = sub {
         my $hex = join '', map { sprintf '%08x', $rng->next + 2147483648 } 1 .. $num_iterations;
         return Math::BigInt->from_hex($hex);
     };
+
     my $value = $draw->();
     return $value + $min if $value < $diff;
     return $value % $diff + $min if $value + $diff < $num_values;
+
     my $max_accepted = $num_values - $num_values % $diff;
     $value = $draw->() while $value >= $max_accepted;
+
     return $value % $diff + $min;
 }
 

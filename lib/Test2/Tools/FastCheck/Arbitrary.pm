@@ -1,4 +1,5 @@
 package Test2::Tools::FastCheck::Arbitrary;
+
 use v5.36;
 
 # Ported from src/check/arbitrary/definition/Arbitrary.ts
@@ -15,12 +16,15 @@ use Scalar::Util qw(blessed);
 our @EXPORT_OK = qw(is_arbitrary);
 
 sub is_arbitrary ($v) {
-    return !!(blessed($v) && $v->can('generate') && $v->can('shrink') && $v->can('can_shrink_without_context'));
+    return !!(blessed($v)
+        && $v->can('generate')
+        && $v->can('shrink')
+        && $v->can('can_shrink_without_context'));
 }
 
-sub generate                   ($self, $mrng, $bias_factor) { die ref($self) . " must implement generate\n" }
+sub generate ($self, $mrng, $bias_factor) { die ref($self) . " must implement generate\n" }
 sub can_shrink_without_context ($self, $value) { !!0 }
-sub shrink                     ($self, $value, $context) { Test2::Tools::FastCheck::Stream->nil }
+sub shrink ($self, $value, $context) { Test2::Tools::FastCheck::Stream->nil }
 
 sub filter ($self, $refinement) {
     return Test2::Tools::FastCheck::Arbitrary::Filter->new($self, $refinement);
@@ -35,6 +39,7 @@ sub chain ($self, $chainer) {
 }
 
 package Test2::Tools::FastCheck::Arbitrary::Chain;
+
 use parent -norequire, 'Test2::Tools::FastCheck::Arbitrary';
 use Test2::Tools::FastCheck::Stream;
 use Test2::Tools::FastCheck::Value;
@@ -51,38 +56,54 @@ sub can_shrink_without_context ($self, $value) { !!0 }
 
 sub shrink ($self, $value, $context) {
     return Test2::Tools::FastCheck::Stream->nil unless _is_safe_context($context);
+
     my $from_source = Test2::Tools::FastCheck::Stream->nil;
+
     if (!$context->{stopped_for_original}) {
-        $from_source = $self->{arb}->shrink($context->{original_value}, $context->{original_context})
+        $from_source =
+            $self->{arb}->shrink($context->{original_value}, $context->{original_context})
             ->map(sub ($v) {
-                $self->_value_chainer($v, $context->{cloned_mrng}->clone, $context->{cloned_mrng}, $context->{original_bias});
+                $self->_value_chainer(
+                    $v,
+                    $context->{cloned_mrng}->clone,
+                    $context->{cloned_mrng},
+                    $context->{original_bias}
+                );
             });
     }
+
     my $from_chained = $context->{chained_arbitrary}->shrink($value, $context->{chained_context})
         ->map(sub ($dst) {
-            my %new_context = (%$context, chained_context => $dst->context, stopped_for_original => !!1);
+            my %new_context =
+            (%$context, chained_context => $dst->context, stopped_for_original => !!1);
             return Test2::Tools::FastCheck::Value->new($dst->value_, \%new_context);
         });
+
     return Test2::Tools::FastCheck::Stream->join_all($from_source, $from_chained);
 }
 
 sub _value_chainer ($self, $v, $generate_mrng, $cloned_mrng, $bias_factor) {
     my $chained_arbitrary = $self->{chainer}->($v->value_);
     my $dst               = $chained_arbitrary->generate($generate_mrng, $bias_factor);
-    return Test2::Tools::FastCheck::Value->new($dst->value_, {
-        original_bias        => $bias_factor,
-        original_value       => $v->value_,
-        original_context     => $v->context,
-        stopped_for_original => !!0,
-        chained_arbitrary    => $chained_arbitrary,
-        chained_context      => $dst->context,
-        cloned_mrng          => $cloned_mrng,
-    });
+
+    return Test2::Tools::FastCheck::Value->new(
+        $dst->value_,
+        {
+            original_bias        => $bias_factor,
+            original_value       => $v->value_,
+            original_context     => $v->context,
+            stopped_for_original => !!0,
+            chained_arbitrary    => $chained_arbitrary,
+            chained_context      => $dst->context,
+            cloned_mrng          => $cloned_mrng,
+        }
+    );
 }
 
 sub _is_safe_context ($context) { ref $context eq 'HASH' && exists $context->{chained_arbitrary} }
 
 package Test2::Tools::FastCheck::Arbitrary::Map;
+
 use parent -norequire, 'Test2::Tools::FastCheck::Arbitrary';
 use Test2::Tools::FastCheck::Stream;
 use Test2::Tools::FastCheck::Value qw(has_clone_method set_clone_method);
@@ -94,16 +115,20 @@ sub new ($class, $arb, $mapper, $unmapper = undef) {
 sub _map_with_clone_if_needed ($v, $mapper) {
     my $source_value = $v->value;
     my $mapped_value = $mapper->($source_value);
+
     if ($v->has_to_be_cloned && ref $mapped_value && !has_clone_method($mapped_value)) {
         set_clone_method($mapped_value, sub { (_map_with_clone_if_needed($v, $mapper))[0] });
     }
+
     return ($mapped_value, $source_value);
 }
 
 sub _value_mapper ($v, $mapper) {
     my ($mapped_value, $source_value) = _map_with_clone_if_needed($v, $mapper);
     return Test2::Tools::FastCheck::Value->new(
-        $mapped_value, { original_value => $source_value, original_context => $v->context });
+        $mapped_value,
+        { original_value => $source_value, original_context => $v->context }
+    );
 }
 
 sub generate ($self, $mrng, $bias_factor) {
@@ -114,26 +139,38 @@ sub can_shrink_without_context ($self, $value) {
     my $unmapper = $self->{unmapper} or return !!0;
     my $result;
     local $@;
-    eval { $result = $self->{arb}->can_shrink_without_context(scalar $unmapper->($value)); 1 } or return !!0;
+
+    eval {
+        $result = $self->{arb}->can_shrink_without_context(scalar $unmapper->($value));
+        1;
+    }
+        or return !!0;
+
     return $result;
 }
 
 sub shrink ($self, $value, $context) {
     my $mapper = $self->{mapper};
     my $source;
-    if (ref $context eq 'HASH' && exists $context->{original_value} && exists $context->{original_context}) {
+
+    if (ref $context eq 'HASH'
+        && exists $context->{original_value}
+        && exists $context->{original_context})
+    {
         $source = $self->{arb}->shrink($context->{original_value}, $context->{original_context});
-    }
-    elsif ($self->{unmapper}) {
+    } elsif ($self->{unmapper}) {
         $source = $self->{arb}->shrink(scalar $self->{unmapper}->($value), undef);
-    }
-    else {
+    } else {
         return Test2::Tools::FastCheck::Stream->nil;
     }
-    return $source->map(sub ($v) { _value_mapper($v, $mapper) });
+
+    return $source->map(sub ($v) {
+        _value_mapper($v, $mapper);
+    });
 }
 
 package Test2::Tools::FastCheck::Arbitrary::Filter;
+
 use parent -norequire, 'Test2::Tools::FastCheck::Arbitrary';
 
 sub new ($class, $arb, $refinement) { bless { arb => $arb, refinement => $refinement }, $class }
@@ -151,7 +188,9 @@ sub can_shrink_without_context ($self, $value) {
 
 sub shrink ($self, $value, $context) {
     my $refinement = $self->{refinement};
-    return $self->{arb}->shrink($value, $context)->filter(sub ($v) { $refinement->($v->value) });
+    return $self->{arb}->shrink($value, $context)->filter(sub ($v) {
+        $refinement->($v->value);
+    });
 }
 
 1;
