@@ -181,7 +181,8 @@ sub {
                     return;
                 }
             ),
-            num_runs => 10
+            num_runs => 10,
+            seed     => 42    # without it, all the values are even once in a thousand
         );
 
         is $d->{failed}, 0, 'pre';
