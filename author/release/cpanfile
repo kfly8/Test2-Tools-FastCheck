@@ -1,0 +1,3 @@
+# What builds the distribution, see .github/workflows/release-build.yml
+requires 'Minilla', '== v3.3.2';
+requires 'Pod::Markdown::Github', '== 0.04';

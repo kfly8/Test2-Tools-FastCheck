@@ -7,24 +7,21 @@ on:
 permissions:
   contents: read
 jobs:
+  # Without the classes of promises, as for most of the users: t/async is skipped
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        perl:
-          [
-            "5.44",
-            "5.42",
-            "5.40",
-            "5.38",
-            "5.36",
-          ]
+        perl: ["5.44", "5.42", "5.40", "5.38", "5.36"]
     name: Perl ${{ matrix.perl }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
       - name: Setup perl
-        uses: shogo82148/actions-setup-perl@v1
+        uses: shogo82148/actions-setup-perl@v1.44.6
         with:
           perl-version: ${{ matrix.perl }}
       - name: Install dependencies
@@ -32,13 +29,60 @@ jobs:
       - run: perl Build.PL
       - run: ./Build
       - run: ./Build test
+
+  # With each of them, listed by the feature "async" of the cpanfile
+  async:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        perl: ["5.44", "5.42", "5.40", "5.38", "5.36"]
+    name: async, Perl ${{ matrix.perl }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Setup perl
+        uses: shogo82148/actions-setup-perl@v1.44.6
+        with:
+          perl-version: ${{ matrix.perl }}
+      - name: Install dependencies
+        run: cpm install -g --with-all --feature async
+      - run: prove -lr t/async
         env:
           ASYNC_TESTS: required # instead of skipping what is not installed
 
-  format:
-    runs-on: ubuntu-latest
+  # What release-build.yml does, before a release needs it. Twice, as it has to give the same archive.
+  dist:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0 # the contributors come from the history
+          persist-credentials: false
+      - uses: shogo82148/actions-setup-perl@v1.44.6
+        with:
+          perl-version: "5.42.3" # exact, to get the same archive
+      - run: cpm install -g --with-configure --resolver snapshot --no-default-resolvers
+        working-directory: author/release
+      - run: |
+          for directory in first second; do
+            mkdir "$RUNNER_TEMP/$directory"
+            minil dist --no-test
+            mv Test2-Tools-FastCheck-*.tar.gz "$RUNNER_TEMP/$directory"
+          done
+          diff --recursive "$RUNNER_TEMP/first" "$RUNNER_TEMP/second"
+          sha256sum "$RUNNER_TEMP"/first/*
+
+  format:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
       - name: Install Camello
         env:
           VERSION: 0.2.5
@@ -56,13 +100,16 @@ jobs:
 
   # The outputs of fast-check stored in t/parity are the ones of the pinned version
   parity:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7.2.0
         with:
           node-version: 24
-      - run: npm install --no-audit --no-fund
+      - run: npm ci --ignore-scripts
         working-directory: author/parity
       - run: npm run generate
         working-directory: author/parity

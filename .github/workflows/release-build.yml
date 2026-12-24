@@ -1,0 +1,37 @@
+# Builds the distribution of a tag, and attests where it comes from. A workflow of its own: this is what
+# gh attestation verify --signer-workflow checks.
+name: release build
+on:
+  workflow_call:
+permissions: {}
+jobs:
+  build:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    permissions:
+      attestations: write
+      contents: read
+      id-token: write
+    env:
+      ARCHIVE: Test2-Tools-FastCheck-${{ github.ref_name }}.tar.gz
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0 # the contributors come from the history
+          persist-credentials: false
+      - uses: shogo82148/actions-setup-perl@v1.44.6
+        with:
+          perl-version: "5.42.3" # exact, to get the same archive
+      - run: cpm install -g --with-configure --resolver snapshot --no-default-resolvers
+        working-directory: author/release
+      - run: minil dist --no-test # test.yml has done it, with several versions of Perl
+      - run: test -f "$ARCHIVE" # the tag has to be the version of the module
+      - uses: actions/attest@v4.2.2
+        with:
+          subject-path: ${{ env.ARCHIVE }}
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: release-${{ github.ref_name }}
+          path: ${{ env.ARCHIVE }}
+          if-no-files-found: error
+          retention-days: 1

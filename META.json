@@ -4,13 +4,13 @@
       "kobaken <kentafly88@gmail.com>"
    ],
    "dynamic_config" : 0,
-   "generated_by" : "Minilla/v3.1.27, CPAN::Meta::Converter version 2.150010",
+   "generated_by" : "Minilla/v3.3.2",
    "license" : [
       "perl_5"
    ],
    "meta-spec" : {
       "url" : "http://search.cpan.org/perldoc?CPAN::Meta::Spec",
-      "version" : 2
+      "version" : "2"
    },
    "name" : "Test2-Tools-FastCheck",
    "no_index" : {
@@ -25,6 +25,30 @@
          "builder"
       ]
    },
+   "optional_features" : {
+      "async" : {
+         "description" : "Tests with the event loops and the classes of promises",
+         "prereqs" : {
+            "test" : {
+               "requires" : {
+                  "AnyEvent" : "0",
+                  "AnyEvent::Future" : "0",
+                  "Coro" : "0",
+                  "EV" : "0",
+                  "Future" : "0.49",
+                  "Future::AsyncAwait" : "0.66",
+                  "Future::IO" : "0",
+                  "Future::Mojo" : "0",
+                  "IO::Async" : "0",
+                  "Mojolicious" : "9.0",
+                  "Promise::ES6" : "0",
+                  "Promise::XS" : "0",
+                  "Promises" : "0"
+               }
+            }
+         }
+      }
+   },
    "prereqs" : {
       "configure" : {
          "requires" : {
@@ -33,19 +57,6 @@
       },
       "develop" : {
          "requires" : {
-            "AnyEvent" : "0",
-            "AnyEvent::Future" : "0",
-            "Coro" : "0",
-            "EV" : "0",
-            "Future" : "0.49",
-            "Future::AsyncAwait" : "0.66",
-            "Future::IO" : "0",
-            "Future::Mojo" : "0",
-            "IO::Async" : "0",
-            "Mojolicious" : "9.0",
-            "Promise::ES6" : "0",
-            "Promise::XS" : "0",
-            "Promises" : "0",
             "Test::CPAN::Meta" : "0",
             "Test::MinimumVersion::Fast" : "0.04",
             "Test::PAUSE::Permissions" : "0.07",

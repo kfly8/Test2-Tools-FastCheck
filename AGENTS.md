@@ -44,12 +44,41 @@ does not fit on the line of a pair (`key => $x ? ... : ...`), give it a name fir
 ```sh
 prove -l t/parity.t                              # comparison with fast-check, 10 seconds
 PARITY_ONLY="array,ip v6" prove -l t/parity.t    # only some of its cases
-prove -l t/async                                 # with each library, `cpm install --with-develop` first
+prove -l t/async                                 # with each library, `cpm install -g --feature async` first
 prove -lr t                                      # everything
 camello format lib t site/perl author/upstream    # layout, checked by the CI
 camello check lib t site/perl author/upstream     # lint, checked by the CI
 cd author/parity && npm install && npm run generate    # records the fixtures again
 cd author/upstream && npm install && npm run status    # what is left to port
+```
+
+## Continuous integration
+
+What runs on GitHub Actions is locked. After any change, commit the lock too: `lockfile.yml` and the installation of
+the modules fail otherwise.
+
+- Actions: `.github/workflows/actions.lock`, written by [gh actions-lock](https://github.com/github/gh-actions-lock).
+  Run it after having changed a `uses:`. Dependabot updates both, every month.
+- npm: `package-lock.json`, installed by `npm ci --ignore-scripts`.
+- CPAN, for what gets published: `author/release/` (Minilla) and `site/` (Future) have a `cpanfile` and a
+  `cpanfile.snapshot`. After a change, run `carton install` in a copy of the directory, with the minor version of Perl
+  used by the workflow, and copy the snapshot back.
+- CPAN, for the tests: nothing is locked, on purpose. They have to fail when a new version of a dependency breaks the
+  module, as it would for the users. These jobs can only read the repository, and publish nothing.
+
+`t/async` has its own jobs, with the feature `async` of the `cpanfile`. The other ones run without these modules.
+
+## Release
+
+The archive is built by GitHub Actions, never on a local machine. `gh attestation` tells from which commit it comes.
+
+```sh
+minil release                        # new version, Changes and tag. Does not upload anything.
+gh workflow run release --ref 0.01   # the tag: builds, attests, then publishes a release on GitHub
+gh release download 0.01
+gh attestation verify Test2-Tools-FastCheck-0.01.tar.gz --repo kfly8/Test2-Tools-FastCheck \
+    --signer-workflow kfly8/Test2-Tools-FastCheck/.github/workflows/release-build.yml
+cpan-upload Test2-Tools-FastCheck-0.01.tar.gz
 ```
 
 ## Site
