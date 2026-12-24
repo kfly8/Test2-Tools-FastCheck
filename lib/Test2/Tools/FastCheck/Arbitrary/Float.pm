@@ -136,7 +136,8 @@ sub _refine_constraints_for_floating_only ($type, $c) {
 sub _floating ($type, @args) {
     my $c = parse_options(
         $type->{label},
-        [qw(min max min_excluded max_excluded no_default_infinity no_nan no_integer)], \@args
+        [qw(min max min_excluded max_excluded no_default_infinity no_nan no_integer)],
+        \@args
     );
 
     # Not for the ones already being numbers: -0.0 + 0 is 0

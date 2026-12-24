@@ -232,6 +232,7 @@ sub _entity_step ($relations_of, $inversed_relations, $state, $offset) {
         next if $relation->{arity} eq 'inverse';
 
         my $count = @{ $state->{produced_links}{ $relation->{type} } };
+
         push @arbs,
             _link_index_arbitrary(
                 $relation,
@@ -330,11 +331,19 @@ sub _link_entities ($types, $unlinked_entities, $produced_links) {
     return \%linked;
 }
 
+sub _entities_arbitrary ($entity_arb, $count, $unicity_selector) {
+    my @size = (min_length => $count, max_length => $count);
+    return array($entity_arb, @size) unless $unicity_selector;
+    return unique_array($entity_arb, @size, selector => $unicity_selector);
+}
+
 sub entity_graph ($arbitraries, $relations, @args) {
     my $c = parse_options(
-        'fc->entity_graph', [qw(initial_pool_constraints unicity_constraints)],
+        'fc->entity_graph',
+        [qw(initial_pool_constraints unicity_constraints)],
         \@args
     );
+
     my @pairs               = ordered_pairs('fc->entity_graph', $arbitraries);
     my @types               = map { $_->[0] } @pairs;
     my $qualified_relations = _qualify_relations($relations);
@@ -350,11 +359,7 @@ sub entity_graph ($arbitraries, $relations, @args) {
             ->chain(sub ($produced_links) {
                 my @model = map {
                     my $count = @{ $produced_links->{$_} };
-                    my @size  = (min_length => $count, max_length => $count);
-                    $_ =>
-                    $unicity->{$_}
-                    ? unique_array($entity_arb{$_}, @size, selector => $unicity->{$_})
-                    : array($entity_arb{$_}, @size);
+                    $_ => _entities_arbitrary($entity_arb{$_}, $count, $unicity->{$_});
                 } @types;
 
                 return record(\@model)

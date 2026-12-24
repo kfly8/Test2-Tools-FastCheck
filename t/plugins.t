@@ -51,6 +51,7 @@ subtest 'life cycle' => sub {
         fc->property(fc->nat, sub ($n) { 1 }),
         plugins => [ fc->after_each(sub { die "after\n" }) ]
     );
+
     is $d->{error_instance}, "after\n", 'error of after_each';
 };
 
@@ -148,6 +149,7 @@ subtest 'interrupt_after_time_limit' => sub {
     }, 'interrupted without failing';
 
     ok 1 <= $d->{num_runs} && $d->{num_runs} <= 4, 'number of runs';
+
     like dies {
         fc->assert(
             $slow,

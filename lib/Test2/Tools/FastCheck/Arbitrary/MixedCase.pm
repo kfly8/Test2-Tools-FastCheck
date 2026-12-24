@@ -91,6 +91,7 @@ sub generate ($self, $mrng, $bias_factor) {
     my $raw       = $self->{string_arb}->generate($mrng, $bias_factor);
     my $num_flags = $self->_toggle_positions([ split //, $raw->value ]);
     my $flags     = _flags_arb($num_flags)->generate($mrng, undef);
+
     return $self->_build_value(
         $raw->value,
         $raw->context,
@@ -139,6 +140,7 @@ sub shrink ($self, $value, $context) {
 
     my $by_string = $self->{string_arb}->shrink($raw_string, $raw_string_context)->map(sub ($raw) {
         my $next_size = $self->_toggle_positions([ split //, $raw->value ]);
+
         return $self->_build_value(
             $raw->value,
             $raw->context,

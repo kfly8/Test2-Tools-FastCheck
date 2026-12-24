@@ -38,15 +38,17 @@ sub _build ($label, $is_ordered, $original_array, @args) {
 
     my $length_arb = Integer->new($min_length, $max_length);
 
+    my $biased_length_arb =
+        $min_length == $max_length
+        ? $length_arb
+        : Integer->new($min_length, $min_length + floor_log2($max_length - $min_length));
+
     return bless {
         original_array    => $original_array,
         is_ordered        => $is_ordered,
         min_length        => $min_length,
         length_arb        => $length_arb,
-        biased_length_arb =>
-            $min_length == $max_length
-        ? $length_arb
-        : Integer->new($min_length, $min_length + floor_log2($max_length - $min_length)),
+        biased_length_arb => $biased_length_arb,
         },
         __PACKAGE__;
 }

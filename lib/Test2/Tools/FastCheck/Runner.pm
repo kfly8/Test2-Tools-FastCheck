@@ -40,6 +40,7 @@ use constant GLOBAL_ONLY_PARAMETERS => qw(base_size default_size_to_max_when_max
 # not want to alter the sequence seen by the tests.
 sub _random_seed () {
     state $counter = 0;
+
     return to_int32(Test2::Tools::FastCheck::Stringify::hash(
         join ':',
         $$,
@@ -162,29 +163,27 @@ package Test2::Tools::FastCheck::Runner::Execution {
 
     sub to_run_details ($self, $params) {
         my $has_failed = defined $self->{path};
-        my @path       = $has_failed ? split(/:/, $self->{path}) : ();
+        my $has_skipped_too_many =
+            $self->{interrupted} && $self->{num_skips} > $self->{max_skips};
+
+        my @path     = $has_failed ? split(/:/, $self->{path}) : ();
+        my $num_runs = $has_failed ? $path[0] + 1 - $self->{num_skips} : $self->{num_successes};
+        my $counterexample_path = $has_failed ? merge_paths($params->{path}, $self->{path}) : undef;
 
         return {
-            failed => $has_failed
-                || ($self->{interrupted} && $self->{num_skips} > $self->{max_skips}) ? 1 : 0,
-            interrupted => $self->{interrupted},
-            num_runs    =>
-                $has_failed
-            ? $path[0] + 1 - $self->{num_skips}
-            : $self->{num_successes},
+            failed              => $has_failed || $has_skipped_too_many ? 1 : 0,
+            interrupted         => $self->{interrupted},
+            num_runs            => $num_runs,
             num_skips           => $self->{num_skips},
             num_shrinks         => $has_failed ? $#path : 0,
             seed                => $params->{seed},
             counterexample      => $self->{value},
-            counterexample_path =>
-                $has_failed
-            ? merge_paths($params->{path}, $self->{path})
-            : undef,
-            error_instance    => $has_failed ? $self->{failure}{error} : undef,
-            failures          => $self->_failures,
-            execution_summary => $self->{root_trees},
-            verbose           => $self->{verbosity},
-            run_configuration => $params,
+            counterexample_path => $counterexample_path,
+            error_instance      => $has_failed ? $self->{failure}{error} : undef,
+            failures            => $self->_failures,
+            execution_summary   => $self->{root_trees},
+            verbose             => $self->{verbosity},
+            run_configuration   => $params,
         };
     }
 }
@@ -244,6 +243,7 @@ sub _execute ($property, $generate, $run, $params) {
         $params->{verbose},
         $params->{num_runs} * $params->{max_skips_per_run}
     );
+
     my $is_shrinking = !!0;
     my $index        = -1;
 

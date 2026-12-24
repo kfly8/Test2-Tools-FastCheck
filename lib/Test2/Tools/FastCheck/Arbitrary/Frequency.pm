@@ -182,9 +182,10 @@ sub oneof (@args) {
 sub option ($arb, @args) {
     my $c =
         parse_options('fc->option', [qw(freq nil depth_size max_depth depth_identifier)], \@args);
+
     my @warbs = (
-        { arbitrary => constant($c->{nil}), weight => 1, fallback_value => [ $c->{nil} ] },
-        { arbitrary => $arb, weight                => ($c->{freq} // 6) - 1 },
+        { weight => 1, arbitrary => constant($c->{nil}), fallback_value => [ $c->{nil} ] },
+        { weight => ($c->{freq} // 6) - 1, arbitrary => $arb },
     );
 
     return __PACKAGE__->from(\@warbs, { %$c, with_cross_shrink => !!1 }, 'fc->option');

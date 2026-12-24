@@ -35,9 +35,11 @@ sub commands ($command_arbs, @args) {
         unless ref $command_arbs eq 'ARRAY';
 
     my $c = parse_options(
-        'fc->commands', [qw(size max_commands disable_replay_log replay_path)],
+        'fc->commands',
+        [qw(size max_commands disable_replay_log replay_path)],
         \@args
     );
+
     my $max = $c->{max_commands} // MAX_LENGTH_UPPER_BOUND;
     my $max_generated =
         max_generated_length_from_size($c->{size}, 0, $max, defined $c->{max_commands});
@@ -78,6 +80,7 @@ sub _build_value_for ($self, $items, $shrunk_once) {
         [ map { $_->value_ } @$items ],
         sub { $self->_metadata_for_replay }
     );
+
     return Value->new($commands, { shrunk_once => $shrunk_once, items => $items });
 }
 

@@ -177,10 +177,13 @@ sub parity_scenarios () {
                 )
             {
                 my $used;
-                my $spy = sub ($index, $store)
-                { { on_all_runs_complete => sub ($d) { $used = $d->{seed} } } };
+                my $spy = sub ($index, $store) {
+                    return { on_all_runs_complete => sub ($d) { $used = $d->{seed} } };
+                };
+
                 my @values =
                     fc->sample(fc->integer, seed => $seed, num_runs => 3, plugins => [$spy]);
+
                 $out{$seed} = [ $used, \@values ];
             }
 

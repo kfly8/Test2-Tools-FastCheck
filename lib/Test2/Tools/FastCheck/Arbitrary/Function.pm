@@ -110,8 +110,10 @@ sub gen () { Test2::Tools::FastCheck::Arbitrary::Generator->new }
 sub iterator ($arb, @args) {
     my $c = parse_options(
         'fc->iterator',
-        [qw(min_length max_length size no_default_infinity no_history)], \@args
+        [qw(min_length max_length size no_default_infinity no_history)],
+        \@args
     );
+
     my $min_length = $c->{min_length} // 0;
     my $max_length = $c->{max_length} // ($c->{no_default_infinity} ? MAX_SAFE_INTEGER : INFINITY);
 
@@ -125,20 +127,22 @@ sub iterator ($arb, @args) {
 
     my $specified_max_length = defined $c->{max_length} && $max_length != INFINITY;
 
-    return bless {
-        arb                  => $arb,
-        history              => !$c->{no_history},
-        min_length           => $min_length,
-        max_length           => $max_length,
-        max_generated_length =>
-            $min_length == INFINITY
+    my $max_generated_length =
+        $min_length == INFINITY
         ? INFINITY
         : max_generated_length_from_size(
             $c->{size},
             $min_length,
             $max_length != INFINITY ? $max_length : MAX_SAFE_INTEGER,
             $specified_max_length
-        ),
+        );
+
+    return bless {
+        arb                  => $arb,
+        history              => !$c->{no_history},
+        min_length           => $min_length,
+        max_length           => $max_length,
+        max_generated_length => $max_generated_length,
         },
         'Test2::Tools::FastCheck::Arbitrary::Iterator';
 }

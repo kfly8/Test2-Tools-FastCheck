@@ -124,6 +124,14 @@ sub _build_anything ($c) {
 
     return letrec(sub ($tie) {
         my $as_string = sub { $tie->('anything')->map(\&stringify) };
+        my $key_arb   = $c->{key};
+
+        if ($c->{with_object_string}) {
+            $key_arb = oneof(
+                { weight => 10, arbitrary => $c->{key} },
+                { weight => 1, arbitrary  => $as_string->() },
+            );
+        }
 
         return {
             anything => oneof(
@@ -140,19 +148,7 @@ sub _build_anything ($c) {
                 ? sparse_array($tie->('anything'), max_num_elements => $c->{max_keys}, @size)
                 : (),
             ),
-            keys =>
-                $c->{with_object_string}
-            ? oneof(
-                {
-                    arbitrary => $c->{key},
-                    weight    => 10
-                },
-                {
-                    arbitrary => $as_string->(),
-                    weight    => 1
-                }
-                )
-            : $c->{key},
+            keys   => $key_arb,
             array  => array($tie->('anything'), max_length => $c->{max_keys}, @size),
             object =>
                 dictionary($tie->('keys'), $tie->('anything'), max_keys => $c->{max_keys}, @size),

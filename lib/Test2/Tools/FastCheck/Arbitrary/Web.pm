@@ -309,8 +309,10 @@ sub ip_v6 () {
 sub web_authority (@args) {
     my $c = parse_options(
         'fc->web_authority',
-        [qw(size with_user_info with_port with_ip_v4 with_ip_v6 with_ip_v4_extended)], \@args
+        [qw(size with_user_info with_port with_ip_v4 with_ip_v6 with_ip_v4_extended)],
+        \@args
     );
+
     my @size = (size => $c->{size});
 
     my @hostnames = (

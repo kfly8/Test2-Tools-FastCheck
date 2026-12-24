@@ -36,15 +36,17 @@ use constant {
 sub new ($class, %args) {
     my ($min_length, $max_generated_length) = @args{qw(min_length max_generated_length)};
 
+    my $biased_max_length =
+        $min_length == $max_generated_length
+        ? $min_length
+        : $min_length + floor_log2($max_generated_length - $min_length);
+
     return bless {
         %args,
         custom_slices     => $args{custom_slices} // [],
         length_arb        => integer(min => $min_length, max => $max_generated_length),
         depth_context     => get_depth_context_for($args{depth_identifier}),
-        biased_max_length =>
-            $min_length == $max_generated_length
-        ? $min_length
-        : $min_length + floor_log2($max_generated_length - $min_length),
+        biased_max_length => $biased_max_length,
     }, $class;
 }
 

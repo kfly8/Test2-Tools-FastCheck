@@ -76,6 +76,7 @@ sub _property ($ctx, $name, $arbs, $code, @params) {
             $name,
             'No assertions have been executed by the property (its return value is ignored)'
         );
+
         return 0;
     }
 
@@ -91,6 +92,11 @@ sub _diagnostics (@events) {
         my @infos =
             map { $_->{details} } grep { length($_->{details} // '') } @{ $facets->{info} // [] };
 
+        # ok() and Test::More emit their diagnostics separately. The ones only
+        # telling where it failed would repeat _describe_failure.
+        my $is_diagnostic =
+            !$facets->{assert} && !@children && grep { $_->{debug} } @{ $facets->{info} // [] };
+
         if (Test2::Util::Facets2Legacy::causes_fail($facets)) {
             my @nested = _diagnostics(@children);
 
@@ -101,12 +107,7 @@ sub _diagnostics (@events) {
                     @infos,
                     map { $_->{details} // () } @{ $facets->{errors} // [] }
                 );
-        }
-        # ok() and Test::More emit their diagnostics separately. The ones only
-        # telling where it failed would repeat _describe_failure.
-        elsif (!$facets->{assert} && !@children && grep { $_->{debug} }
-            @{ $facets->{info} // [] })
-        {
+        } elsif ($is_diagnostic) {
             grep { !/\A\s*Failed test\b.*\bat .+ line \d+\.\s*\z/s } @infos;
         } else {
             ()

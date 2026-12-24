@@ -251,6 +251,7 @@ sub _posix_class ($negative, $name) {
     };
 
     fail("fc->string_matching: unknown POSIX class [:$name:]") unless $regex;
+
     return { type => 'property', ranges => _ranges(grep { chr($_) =~ $regex } 0 .. 127) };
 }
 
