@@ -628,7 +628,7 @@ Copyright (C) kobaken.
 This library is released under the MIT License. See `LICENSE`.
 
 It is a port of fast-check (Copyright (c) 2017 Nicolas DUBIEN) and of parts of pure-rand
-(Copyright (c) 2018 Nicolas DUBIEN), both released under the same license. See `LICENSE.fast-check`.
+(Copyright (c) 2018 Nicolas DUBIEN), both released under the same license. See `THIRD-PARTY-NOTICES`.
 
 # AUTHOR
 
