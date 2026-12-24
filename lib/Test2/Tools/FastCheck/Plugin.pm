@@ -174,12 +174,14 @@ sub timeout ($time_ms) {
         return {
             decorate_run => sub ($nested_run) {
                 return sub ($value) {
-                    my $start  = _now_ms();
-                    my $error  = "Property timeout: exceeded limit of $time_ms milliseconds";
+                    my $start   = _now_ms();
+                    my $failure = {
+                        error => "Property timeout: exceeded limit of $time_ms milliseconds"
+                    };
                     my $result =
-                        with_time_limit($time_ms / 1000, $error, sub { $nested_run->($value) });
+                        with_time_limit($time_ms / 1000, $failure, sub { $nested_run->($value) });
 
-                    return _now_ms() - $start < $time_ms ? $result : { error => $error };
+                    return _now_ms() - $start < $time_ms ? $result : $failure;
                 };
             },
         };

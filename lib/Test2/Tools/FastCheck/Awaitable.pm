@@ -515,25 +515,100 @@ sub default_kind () {
 
 sub _now () { Time::HiRes::clock_gettime(Time::HiRes::CLOCK_MONOTONIC()) }
 
-our $time_limit;    # the closest one: { time => ..., error => ... }
+our $time_limit;    # the closest one: { time => ..., is_expired => ... }
 
-# Until $code returns, wait_for dies with $error once the time has elapsed. What does not wait
-# for anything never gets interrupted.
-sub with_time_limit ($seconds, $error, $code) {
+# Until $code returns, wait_for dies once the time has elapsed. In this case, $result_if_expired gets
+# returned, whatever $code makes of this error. What does not wait for anything is never interrupted.
+sub with_time_limit ($seconds, $result_if_expired, $code) {
     return $code->() if $seconds == INFINITY;
 
-    my $time          = _now() + $seconds;
-    my $is_shorter    = !$time_limit || $time < $time_limit->{time};
-    local $time_limit = $is_shorter ? { time => $time, error => $error } : $time_limit;
+    my $limit         = { time => _now() + $seconds, is_expired => !!0 };
+    my $is_closest    = !$time_limit || $limit->{time} < $time_limit->{time};
+    local $time_limit = $is_closest ? $limit : $time_limit;
+    my $result        = $code->();
 
-    return $code->();
+    return $limit->{is_expired} ? $result_if_expired : $result;
+}
+
+# Same as what would have happened without our own handler
+sub _trigger_alarm ($handler) {
+    return if ($handler // '') eq 'IGNORE';
+
+    if (ref $handler || ($handler // '') !~ /\A(?:DEFAULT)?\z/) {
+        no strict 'refs';
+        return $handler->('ALRM');
+    }
+
+    $SIG{ALRM} = 'DEFAULT';
+    kill ALRM => $$;    # received at the end of the current handler
+
+    return;
+}
+
+# Calls $on_elapsed if $code lasts for too long. The test may have an alarm too: it still has to be
+# triggered, before ours or once $code has ended.
+sub _with_alarm ($seconds, $on_elapsed, $code) {
+    my $start   = _now();
+    my $theirs  = Time::HiRes::alarm(0);
+    my $handler = $SIG{ALRM};
+    my $first   = $theirs && $theirs < $seconds ? $theirs : $seconds;
+    my $is_over = !!0;
+    my ($is_ok, $result, $error);
+
+    # A signal received right before the event loop starts to sleep does not wake it up, hence the
+    # interval. EV does not wake up at all for them.
+    my $set_alarm = sub {
+        my $ours = $seconds - (_now() - $start);
+        my $next = $theirs && $theirs < $seconds ? $theirs - (_now() - $start) : $ours;
+        Time::HiRes::alarm(max($next, 0.001), 0.05);
+    };
+
+    {
+        local $SIG{ALRM} = sub (@) {
+            my $elapsed = _now() - $start;
+
+            if ($theirs && $elapsed >= $theirs) {
+                $theirs = 0;
+                $set_alarm->() unless $is_over;
+                _trigger_alarm($handler);
+            }
+
+            $on_elapsed->() if $elapsed >= $seconds;
+        };
+
+        my $timer;
+
+        if ($INC{'EV.pm'}) {
+            EV::now_update();    # its clock stops outside of the event loop
+            $timer = EV::timer($seconds, 0.05, $on_elapsed);
+        }
+
+        $set_alarm->();
+
+        $is_ok = eval {
+            $result = $code->();
+            1;
+        };
+        $error = $@;
+
+        # Without any handler, the signal would kill the process. It may still come right after having
+        # stopped the alarm, on macOS at least.
+        $is_over = !!1;
+        Time::HiRes::alarm(0);
+        Time::HiRes::sleep(0.001) if _now() - $start >= $first - 0.001;
+    }
+
+    Time::HiRes::alarm(max($theirs - (_now() - $start), 0.001)) if $theirs;
+    die $error unless $is_ok;
+
+    return $result;
 }
 
 # What is settled first: the awaitable, or another one settled by the clock. Dying from the handler
 # of a signal is not an option, the event loops do not expect it.
 sub _wait_until ($limit, $adapter, $awaitable) {
-    my ($race, $done, $fail)      = $adapter->{defer}->($awaitable);
-    my ($is_settled, $is_expired) = (!!0, !!0);
+    my ($race, $done, $fail) = $adapter->{defer}->($awaitable);
+    my $is_settled = !!0;
 
     my $settle_once = sub ($settle, @outcome) {
         return if $is_settled;
@@ -543,8 +618,8 @@ sub _wait_until ($limit, $adapter, $awaitable) {
 
     my $expire = sub (@) {
         return if $is_settled;
-        $is_expired = !!1;
-        $settle_once->($fail, 'expired');
+        $limit->{is_expired} = !!1;
+        $settle_once->($fail, "Time limit exceeded\n");
     };
 
     $adapter->{then}->(
@@ -555,28 +630,9 @@ sub _wait_until ($limit, $adapter, $awaitable) {
 
     my $remaining = $limit->{time} - _now();
     $expire->() if $remaining <= 0;
+    return $adapter->{wait}->($race) if $is_settled;
 
-    my $result;
-    my $start = _now();
-    my $alarm = Time::HiRes::alarm(0);    # the test may have its own one
-    my $ok    = eval {
-        # A signal received right before the event loop starts to sleep does not wake it up, hence
-        # the interval. EV does not wake up at all for them.
-        my $timer;
-        $timer = EV::timer($remaining, 0.05, $expire) if !$is_settled && $INC{'EV.pm'};
-        local $SIG{ALRM} = $expire;
-        Time::HiRes::alarm($remaining, 0.05) if !$is_settled && (!$alarm || $remaining < $alarm);
-
-        $result = $adapter->{wait}->($race);
-        1;
-    };
-    my $error = $@;
-
-    Time::HiRes::alarm($alarm ? max($alarm - (_now() - $start), 0.001) : 0);
-    die $limit->{error} if $is_expired;
-    die $error unless $ok;
-
-    return $result;
+    return _with_alarm($remaining, $expire, sub { $adapter->{wait}->($race) });
 }
 
 # Runs the event loop until it is settled. Returns its first result, or dies.

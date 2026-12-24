@@ -20,13 +20,63 @@ ok Time::HiRes::time() - $start < 5, 'on time';
 like dies { fc->check($never_ends, plugins => [ fc->interrupt_after_time_limit(30) ]) },
      qr/Property interrupted after 0 tests/, 'interrupt_after_time_limit';
 
-# The alarm of the test itself is still there
+# The code under test catches the error of the time limit as any other one
+my $catches = fc->property(
+    fc->nat,
+    sub ($n) {
+        eval { Test2::Tools::FastCheck::Awaitable::wait_for(AnyEvent->condvar) };
+        return 1;
+    }
+);
+
+$d = fc->check($catches, plugins => [ fc->timeout(30) ], end_on_failure => 1);
+is $d->{failed}, 1, 'timeout, even if the error is caught';
+like dies { fc->check($catches, plugins => [ fc->interrupt_after_time_limit(30) ]) },
+     qr/Property interrupted after 0 tests/, 'interrupt_after_time_limit, even if the error is caught';
+
+# The test may have its own alarm
 my $alarms       = 0;
 local $SIG{ALRM} = sub { ++$alarms };
+
 Time::HiRes::alarm(0.2);
 fc->check($never_ends, plugins => [ fc->timeout(20) ], end_on_failure => 1);
-is $alarms, 0, 'not triggered by ours';
+is $alarms, 0, 'alarm later than the limit: not triggered by ours';
 Time::HiRes::sleep(0.05) for 1 .. 10;
 is $alarms, 1, 'still triggered';
+
+Time::HiRes::alarm(0.03);
+$start = Time::HiRes::time();
+$d     = fc->check($never_ends, plugins => [ fc->timeout(120) ], end_on_failure => 1);
+is $alarms, 2, 'alarm before the limit: triggered';
+is $d->{failed}, 1, 'timeout after it';
+ok Time::HiRes::time() - $start > 0.11, 'not too early';
+
+# Without any handler, an alarm kills the process: ours must not outlive the run
+$SIG{ALRM} = 'DEFAULT';
+
+my $slightly_longer = fc->property(
+    fc->nat,
+    sub ($n) {
+        my $condvar = AnyEvent->condvar;
+        my $timer   = AnyEvent->timer(after => 0.0005 * ($n % 5), cb => sub { $condvar->send });
+        $condvar->cb(sub (@) { undef $timer });
+        return $condvar;
+    }
+);
+
+for my $limit (1, 2) {
+    ok lives { fc->check($slightly_longer, plugins => [ fc->timeout($limit) ], end_on_failure => 1) }
+        for 1 .. 100;
+}
+
+if (my $pid = fork) {
+    waitpid $pid, 0;
+    is $? & 127, 14, 'the alarm of a test without any handler still kills it';
+} else {
+    require POSIX;
+    Time::HiRes::alarm(0.03);
+    fc->check($never_ends, plugins => [ fc->timeout(1000) ], end_on_failure => 1);
+    POSIX::_exit(0);
+}
 
 done_testing;

@@ -89,6 +89,8 @@ on the four operations described at its top. Never call a method of a future els
   code under test react for 50 ticks before picking a task. `tick` gives the same result for all of them. With the
   first ones, being called back at once must not release a task before the next ones get scheduled.
 - Never `die` through an event loop: they handle it differently, if at all. A time limit settles another awaitable.
+- The alarm of a time limit must not outlive its handler, it would kill the process: see `_with_alarm`. The test may
+  have its own alarm.
 - `AWAIT_WAIT` of `Promise::XS` 0.21 crashes when the stack of Perl grows in the meantime, `then` is used instead.
 - Nothing of this is a dependency. `t/async` skips what is not installed, unless `ASYNC_TESTS=required` is set.
 
