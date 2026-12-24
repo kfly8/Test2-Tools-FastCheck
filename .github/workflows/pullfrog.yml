@@ -1,0 +1,32 @@
+# Reviews the pull requests. Started by the GitHub App of Pullfrog: what triggers it is configured in its console,
+# https://pullfrog.com/console. It checks the rules of AGENTS.md.
+name: Pullfrog
+run-name: ${{ inputs.name || github.workflow }}
+on:
+  workflow_dispatch:
+    inputs:
+      prompt:
+        type: string
+        description: Agent prompt
+      name:
+        type: string
+        description: Run name
+permissions:
+  contents: read
+jobs:
+  pullfrog:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write # exchanged for a token of the app, limited to this repository
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pullfrog/pullfrog@v0.1.189
+        with:
+          prompt: ${{ inputs.prompt }}
+          model: openai/gpt-6.1-sol
+          push: disabled # it only reviews
+          timeout: 20m
