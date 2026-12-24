@@ -26,7 +26,7 @@ package Queue {
 package PushCommand {
     sub new ($class, $item) { bless { item => $item }, $class }
 
-    sub check ($self, $model) { @$model < 3 }
+    sub check ($self, $model) { @$model < 2 }
 
     sub run ($self, $model, $queue) {
         $queue->push($self->{item});
@@ -55,7 +55,7 @@ my $commands = fc->commands([
 ]);
 
 property 'behaves like an array' => [$commands], sub ($commands) {
-    fc->model_run(sub { +{ model => [], real => Queue->new(3) } }, $commands);
+    fc->model_run(sub { +{ model => [], real => Queue->new(2) } }, $commands);
     ok 1;
 };
 
