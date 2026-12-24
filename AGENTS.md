@@ -40,9 +40,28 @@ does not fit on the line of a pair (`key => $x ? ... : ...`), give it a name fir
 prove -l t/parity.t                              # comparison with fast-check, 10 seconds
 PARITY_ONLY="array,ip v6" prove -l t/parity.t    # only some of its cases
 prove -l t                                       # everything
-camello format lib t && camello check lib t      # layout and lint, checked by the CI
+camello format lib t site/perl && camello check lib t site/perl    # layout and lint, checked by the CI
 cd author/parity && npm install && npm run generate    # records the fixtures again
 ```
+
+## Site
+
+`site/` is the documentation, published by `.github/workflows/site.yml` on
+<https://kfly8.github.io/Test2-Tools-FastCheck/>. Perl runs there thanks to zeroperl, a build of Perl 5.42 for
+WebAssembly: `npm run assets` gathers the modules it needs, and has to be executed again when `lib/` or `site/perl/` change.
+
+```sh
+cd site && npm ci
+npm run assets     # requires Perl 5.42, use PERL=/path/to/perl if this is not the default one
+npm run check      # executes all the examples, and compares with fast-check using a random seed
+npm run dev
+```
+
+- Blocks of code starting by ```` ```perl run ````, ```` ```perl run fails ```` and ```` ```perl samples ```` can be executed by the
+  readers. `npm run check` makes sure that they pass, fail, or generate values.
+- `reference.md` comes from the documentation of the module. Do not explain property-based testing: refer to the
+  documentation of fast-check.
+- zeroperl cannot load modules written in C. `site/perl/` has the replacements.
 
 ## Pitfalls of Perl
 

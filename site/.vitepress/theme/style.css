@@ -1,0 +1,100 @@
+:root {
+  --vp-c-brand-1: #0b6b74;
+  --vp-c-brand-2: #0e7f8a;
+  --vp-c-brand-3: #0e7f8a;
+  --vp-c-brand-soft: rgba(14, 127, 138, 0.14);
+  --vp-home-hero-name-color: var(--vp-c-brand-1);
+
+  --code-keyword: #a626a4;
+  --code-string: #3d7a1f;
+  --code-comment: #7a7f87;
+  --code-variable: #2b5fb8;
+  --code-number: #a85a00;
+}
+
+.dark {
+  --vp-c-brand-1: #5cc8d2;
+  --vp-c-brand-2: #38a9b4;
+  --vp-c-brand-3: #16818c;
+  --vp-c-brand-soft: rgba(56, 169, 180, 0.18);
+
+  --code-keyword: #d58fe0;
+  --code-string: #9ccf7f;
+  --code-comment: #8b919b;
+  --code-variable: #86b1f2;
+  --code-number: #e3a765;
+}
+
+/* Long and without spaces: keep it on one line */
+.VPHero .heading .name { font-size: clamp(26px, 3.6vw, 44px); overflow-wrap: normal; }
+
+/* Shared by the components running code */
+.run-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 8px 12px;
+  font-size: 13px;
+}
+
+.run-button {
+  min-height: 32px;
+  padding: 0 14px;
+  border-radius: 6px;
+  background: var(--vp-c-brand-3);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.run-button:hover { background: var(--vp-c-brand-2); }
+.dark .run-button:hover { background: #1b909c; }
+
+.run-button.is-secondary {
+  border: 1px solid var(--vp-c-divider);
+  background: transparent;
+  color: var(--vp-c-text-1);
+}
+
+.run-button.is-secondary:hover { border-color: var(--vp-c-brand-1); }
+.run-button:disabled { opacity: 0.5; cursor: default; }
+
+.run-status { color: var(--vp-c-text-2); }
+.run-status.is-pass { color: var(--vp-c-green-1); font-weight: 600; }
+.run-status.is-fail { color: var(--vp-c-red-1); font-weight: 600; }
+
+.run-output {
+  max-height: 420px;
+  margin: 0;
+  padding: 12px 16px;
+  overflow: auto;
+  border-top: 1px solid var(--vp-c-divider);
+  color: var(--vp-c-text-1);
+  font-family: var(--vp-font-family-mono);
+  font-size: 13px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.run-field {
+  min-height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 6px;
+  background: var(--vp-c-bg);
+  color: var(--vp-c-text-1);
+  font-size: 13px;
+}
+
+.home-example {
+  max-width: 820px;
+  margin: 24px auto 64px;
+}
+
+.wide-page {
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 32px 24px 64px;
+}

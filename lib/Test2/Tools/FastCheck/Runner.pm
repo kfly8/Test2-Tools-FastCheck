@@ -115,7 +115,7 @@ package Test2::Tools::FastCheck::Runner::Execution {
     sub fail ($self, $value, $id, $failure) {
         $self->{current_trees} = $self->_append(failure => $value)->{children}
             if $self->{verbosity} >= 1;
-        $self->{path}               = defined $self->{path} ? "$self->{path}:$id" : $id;
+        $self->{path}               = defined $self->{path} ? "$self->{path}:$id" : "$id";
         @$self{ qw(value failure) } = ($value, $failure);
         return;
     }

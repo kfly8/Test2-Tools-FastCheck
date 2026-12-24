@@ -56,6 +56,17 @@
       }
    },
    "release_status" : "unstable",
+   "resources" : {
+      "bugtracker" : {
+         "web" : "https://github.com/kfly8/Test2-Tools-FastCheck/issues"
+      },
+      "homepage" : "https://github.com/kfly8/Test2-Tools-FastCheck",
+      "repository" : {
+         "type" : "git",
+         "url" : "https://github.com/kfly8/Test2-Tools-FastCheck.git",
+         "web" : "https://github.com/kfly8/Test2-Tools-FastCheck"
+      }
+   },
    "version" : "0.01",
    "x_authority" : "cpan:KFLY",
    "x_serialization_backend" : "JSON::PP version 4.16",

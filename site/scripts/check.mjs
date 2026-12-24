@@ -1,0 +1,104 @@
+// Executes the code of all the pages, the same way as a browser does. Usage: node scripts/check.mjs [filter]
+import fs from 'node:fs';
+import { registerHooks } from 'node:module';
+import path from 'node:path';
+import * as fc from 'fast-check';
+import MarkdownIt from 'markdown-it';
+import { parseInfo } from '../.vitepress/runnable-fences.mjs';
+import { compareOutputs } from '../.vitepress/theme/perl/report.js';
+import { runComparison, runSamples, runScript } from '../.vitepress/theme/perl/runtime.js';
+import { loadRuntime, site } from './perl.mjs';
+
+const filter = process.argv[2] ?? '';
+const runtime = await loadRuntime();
+const read = (file) => fs.readFileSync(path.join(site, file), 'utf8');
+let numChecks = 0;
+let numFailures = 0;
+
+async function check(label, execute) {
+  if (!label.includes(filter)) return;
+  ++numChecks;
+  const problem = await execute();
+  if (!problem) return;
+  ++numFailures;
+  console.log(`not ok - ${label}\n${problem.replace(/^/gm, '    ')}`);
+}
+
+async function perl(action, code, options) {
+  let output = '';
+  const summary = await action(runtime, code, { ...options, onOutput: (text) => { output += text; } });
+  return { ...summary, output };
+}
+
+async function checkScript(code, isFailing) {
+  const { died, count, failed, output } = await perl(runScript, code);
+  const isExpected = !died && (isFailing ? failed > 0 : failed === 0) && (count > 0 || output !== '');
+  // No other warning than the ones of the tests
+  if (isExpected && !/ at example\.t line \d+\.$/m.test(output.replace(/^\s*#.*$/gm, ''))) return undefined;
+  return `expected to ${isFailing ? 'fail' : 'pass'}:\n${output}`;
+}
+
+async function checkSamples(code) {
+  const { died, output } = await perl(runSamples, code, { seed: Math.floor(Math.random() * 2 ** 31) });
+  return died || output === '' ? output : undefined;
+}
+
+const pages = fs.readdirSync(site, { recursive: true }).filter((file) => /^(?!node_modules|public).*\.md$/.test(file));
+for (const page of pages.sort()) {
+  for (const token of new MarkdownIt({ html: true }).parse(read(page), {})) {
+    const runnable = token.type === 'fence' && parseInfo(token.info);
+    if (!runnable) continue;
+    const isSamples = runnable.action === 'samples';
+    await check(`${page}:${token.map[0] + 1}`, () =>
+      isSamples ? checkSamples(token.content) : checkScript(token.content, runnable.isFailing));
+  }
+}
+
+const examples = JSON.parse(read('examples/index.json'));
+for (const { file, fails } of examples.playground) {
+  await check(`playground/${file}`, () => checkScript(read(`examples/playground/${file}`), fails));
+}
+
+async function javascript(code) {
+  let output = '';
+  const log = (text) => { output += `${text}\n`; };
+  try {
+    await new (async () => {}).constructor('fc', 'console', code)(fc, { log });
+  } catch (error) {
+    log(error.message);
+  }
+  return output;
+}
+
+for (const { name } of examples.sideBySide) {
+  await check(`side-by-side/${name}`, async () => {
+    const expected = await javascript(read(`examples/side-by-side/${name}.js`));
+    const { output } = await perl(runScript, read(`examples/side-by-side/${name}.pl`), { javascriptStrings: true });
+    const { isSame, text } = compareOutputs(expected, output);
+    if (process.env.VERBOSE) console.log(`${text}\n${expected}\n${output}`);
+    return isSame ? undefined : `${text}\n--- fast-check\n${expected}\n--- Perl\n${output}`;
+  });
+}
+
+// author/parity is out of this directory, but its files import fast-check
+const fastCheck = import.meta.resolve('fast-check');
+registerHooks({
+  resolve: (name, context, next) => (name === 'fast-check' ? { url: fastCheck, shortCircuit: true } : next(name, context)),
+});
+const { compareOne, isSameResult, targets } = await import('../.vitepress/theme/perl/compare.js');
+const seed = Math.floor(Math.random() * 2 ** 31);
+const got = new Map();
+if ('compare'.includes(filter)) {
+  await runComparison(runtime, targets, {
+    seed, numRuns: 20, onOutput: console.log, onRecord: (record) => { got.set(record.name, record); },
+  });
+  for (const target of targets) {
+    await check(`compare/${target.name}`, async () => {
+      const [expected, result] = [await compareOne(target, seed, 20), got.get(target.name)];
+      return isSameResult(expected, result) ? undefined : `seed ${seed}\n${JSON.stringify(expected)}\n${JSON.stringify(result)}`;
+    });
+  }
+}
+
+console.log(`${numChecks - numFailures} of ${numChecks} examples behave as expected`);
+process.exit(numFailures || !numChecks ? 1 : 0);

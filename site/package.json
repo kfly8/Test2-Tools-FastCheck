@@ -1,0 +1,27 @@
+{
+  "private": true,
+  "type": "module",
+  "description": "Documentation of Test2::Tools::FastCheck, with Perl running in the browser",
+  "scripts": {
+    "assets": "node scripts/assets.mjs",
+    "check": "node scripts/check.mjs",
+    "dev": "vitepress dev",
+    "build": "vitepress build",
+    "preview": "vitepress preview"
+  },
+  "devDependencies": {
+    "@6over3/zeroperl-ts": "1.0.10",
+    "@codemirror/commands": "6.11.2",
+    "@codemirror/lang-javascript": "6.2.5",
+    "@codemirror/language": "6.13.1",
+    "@codemirror/legacy-modes": "6.5.5",
+    "@codemirror/state": "6.7.6",
+    "@codemirror/view": "6.44.4",
+    "@lezer/highlight": "1.2.5",
+    "codemirror": "6.0.2",
+    "fast-check": "5.0.1",
+    "markdown-it": "14.1.0",
+    "vitepress": "1.6.4",
+    "vue": "3.5.48"
+  }
+}

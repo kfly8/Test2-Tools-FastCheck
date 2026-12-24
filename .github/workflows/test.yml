@@ -49,8 +49,8 @@ jobs:
           tar -xzf "$name.tar.gz" -C "$RUNNER_TEMP/camello"
           dirname "$(find "$RUNNER_TEMP/camello" -type f -name camello)" >> "$GITHUB_PATH"
           rm "$name.tar.gz"
-      - run: camello format --check lib t
-      - run: camello check lib t
+      - run: camello format --check lib t site/perl
+      - run: camello check lib t site/perl
 
   # The outputs of fast-check stored in t/parity are the ones of the pinned version
   parity:

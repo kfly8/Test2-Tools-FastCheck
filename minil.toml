@@ -10,4 +10,4 @@ markdown_maker = "Pod::Markdown::Github"
 branch = "main"
 
 [FileGatherer]
-exclude_match = ['^author/', '^AGENTS\.md$', '^\.github/']
+exclude_match = ['^author/', '^AGENTS\.md$', '^\.github/', '^site/']

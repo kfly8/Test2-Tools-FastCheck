@@ -4,19 +4,13 @@ import path from 'node:path';
 import * as fc from 'fast-check';
 import { canon, shorten } from './canon.mjs';
 import { cases } from './cases.mjs';
+import { check } from './check.mjs';
 import { scenarios } from './scenarios.mjs';
 
 const SEEDS = [42, -1705, 2147483647];
 const NUM_SAMPLES = 30;
 const MAX_CALLS = 400; // shrinking can explore a lot of values, not needed to detect a difference
 const identity = (v) => v;
-
-export async function check(property, params) {
-  let details;
-  const collect = () => ({ onAllRunsComplete: (d) => { details = d; } });
-  await fc.assert(property, { ...params, noDefaultPlugins: true, plugins: [...(params.plugins ?? []), collect] });
-  return details;
-}
 
 // Without any context, the order of the keys is the only information that could differ
 function sortKeys(value) {

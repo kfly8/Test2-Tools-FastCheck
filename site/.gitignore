@@ -1,0 +1,6 @@
+/node_modules/
+/public/perl/
+/.vitepress/cache/
+/.vitepress/dist/
+/.vitepress/theme/perl/assets.json
+/reference.md

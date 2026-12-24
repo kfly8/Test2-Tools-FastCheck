@@ -129,6 +129,9 @@ subtest 'report' => sub {
 };
 
 subtest 'replay' => sub {
+    my $first = fc->check(fc->property(fc->constant(1), sub ($n) { 0 }));
+    is fc->stringify($first->{counterexample_path}), '"0"', 'a path is a string';
+
     my $details = fc->check($lt50, seed => 1234);
     my @params  = (seed => $details->{seed}, path => $details->{counterexample_path});
     my $again   = fc->check($lt50, @params, end_on_failure => 1);

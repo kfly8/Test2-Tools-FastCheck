@@ -83,4 +83,4 @@ always follow the same one.
 3. `git diff --stat t/parity`: a change means that values or shrinkers changed. Run `prove -l t/parity.t` to list them.
 4. Port the differences, module by module, until it passes. Use `PARITY_ONLY` to focus on some cases.
 5. Add cases on both sides for new arbitraries and constraints, and specific tests for what parity cannot see.
-6. Update the version in this file and in the documentation of `Test2::Tools::FastCheck`.
+6. Update the version in this file, in the documentation of `Test2::Tools::FastCheck`, and in `site/` (`git grep -F 5.0.1`).
