@@ -4,8 +4,8 @@ Description:  Package names found in cpanfile.snapshot
 Columns:      package name, version, path
 Intended-For: Automated fetch routines, namespace documentation.
 Written-By:   Carton v1.0.35
-Line-Count:   208
-Last-Updated: Thu Dec 24 16:12:40 2026
+Line-Count:   209
+Last-Updated: Thu Dec 24 17:50:04 2026
 
 App::cpanminus                   1.7049  M/MI/MIYAGAWA/App-cpanminus-1.7049.tar.gz
 Class::Method::Modifiers           2.15  E/ET/ETHER/Class-Method-Modifiers-2.15.tar.gz
@@ -215,3 +215,4 @@ URI::urn::oid                      5.40  O/OA/OALDERS/URI-5.40.tar.gz
 URI::WithBase                      5.40  O/OA/OALDERS/URI-5.40.tar.gz
 URI::ws                            5.40  O/OA/OALDERS/URI-5.40.tar.gz
 URI::wss                           5.40  O/OA/OALDERS/URI-5.40.tar.gz
+Version::Next                     1.000  D/DA/DAGOLDEN/Version-Next-1.000.tar.gz

@@ -91,7 +91,7 @@
          "web" : "https://github.com/kfly8/Test2-Tools-FastCheck"
       }
    },
-   "version" : "0.01",
+   "version" : "v0.0.1",
    "x_authority" : "cpan:KFLY",
    "x_serialization_backend" : "JSON::PP version 4.16",
    "x_static_install" : 1

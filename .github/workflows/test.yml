@@ -4,6 +4,7 @@ on:
     branches:
       - main
   pull_request:
+  workflow_call: # by release.yml
 permissions:
   contents: read
 jobs:
@@ -55,7 +56,7 @@ jobs:
         env:
           ASYNC_TESTS: required # instead of skipping what is not installed
 
-  # What release-build.yml does, before a release needs it. Twice, as it has to give the same archive.
+  # What tagpr.yml and release-build.yml do, before a release needs it. Twice, as it has to give the same archive.
   dist:
     runs-on: ubuntu-26.04
     timeout-minutes: 15
@@ -70,10 +71,11 @@ jobs:
           enable-modules-cache: false
       - run: cpm install -g --no-default-resolvers --resolver 02packages,02packages.details.txt,https://cpan.metacpan.org
         working-directory: author/release
+      - run: minil prepare v999.0.0
       - run: |
           for directory in first second; do
             mkdir "$RUNNER_TEMP/$directory"
-            minil dist --no-test
+            minil dist --skip-prepare --no-test
             mv Test2-Tools-FastCheck-*.tar.gz "$RUNNER_TEMP/$directory"
           done
           diff --recursive "$RUNNER_TEMP/first" "$RUNNER_TEMP/second"

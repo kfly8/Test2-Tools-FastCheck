@@ -71,17 +71,25 @@ the modules fail otherwise.
 
 ## Release
 
-The archive is built by GitHub Actions, never on a local machine. `gh attestation` checks that it comes from the tag.
-Start the workflow once the CI has succeeded for the commit of the tag: it does not run the tests again.
+GitHub Actions does everything, a local machine nothing. To release, merge the pull request of tagpr.
+
+1. Each pull request describes what the users will notice under `{{$NEXT}}` in `Changes`.
+2. `tagpr.yml` runs on each push to `main`, and keeps a pull request open: the new version, `Changes` and `META.json`,
+   written by `minil prepare`. Its CI starts once somebody approves it, on its page.
+3. The next version is v0.0.2 after v0.0.1. For another one, give the label `tagpr:minor` or `tagpr:major` to this pull
+   request, then `gh workflow run tagpr` to write it again.
+4. Merging it creates the tag, and starts `release.yml`: tests of the tag, `release-build.yml` for the archive and the
+   attestation of where it comes from, upload to PAUSE, then a release on GitHub. This cannot be undone: PAUSE does not
+   accept the same version twice, and the releases are immutable.
+
+When a job fails, run it again from its page. The upload uses `PAUSE_TOKEN`, a secret of the environment `pause`, which
+only accepts the tags `v*`. Create it on [PAUSE](https://pause.perl.org/pause/authenquery?ACTION=new_token).
+
+Anybody can check an archive, whether it comes from CPAN or GitHub:
 
 ```sh
-minil release                        # new version, Changes and tag. Does not upload anything.
-gh workflow run release --ref 0.01   # the tag: builds, attests, then publishes a release on GitHub
-gh release download 0.01
-gh attestation verify Test2-Tools-FastCheck-0.01.tar.gz --repo kfly8/Test2-Tools-FastCheck \
-    --signer-workflow kfly8/Test2-Tools-FastCheck/.github/workflows/release-build.yml \
-    --source-ref refs/tags/0.01
-cpan-upload Test2-Tools-FastCheck-0.01.tar.gz
+gh attestation verify Test2-Tools-FastCheck-v0.0.1.tar.gz --repo kfly8/Test2-Tools-FastCheck \
+    --signer-workflow kfly8/Test2-Tools-FastCheck/.github/workflows/release-build.yml
 ```
 
 ## Site
