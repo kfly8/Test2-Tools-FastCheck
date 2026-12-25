@@ -47,21 +47,9 @@ sub keep_identity ($ref) {
     return;
 }
 
-# A weak reference stays weak. Its target gets replaced by its copy when already made, as for a link
-# to a parent: else nothing would hold the copy.
-sub _copy_element ($value, $into, $is_weak, $copies) {
-    if (!$is_weak) {
-        $$into = copy_containers($value, $copies);
-        return;
-    }
-
-    $$into = $copies->{ refaddr $value } // $value;
-    weaken($$into);
-    return;
-}
-
-# Objects and tied containers are not copied. $copies keeps what is shared, or cyclic, the same way in the copy.
-sub copy_containers ($value, $copies = {}) {
+# Objects and tied containers are not copied. $copies keeps what is shared, or cyclic, the same way in
+# the copy. $weak collects the weak references.
+sub _copy ($value, $copies, $weak) {
     my $type = ref $value;
 
     return $value if $type ne 'ARRAY' && $type ne 'HASH';
@@ -76,15 +64,39 @@ sub copy_containers ($value, $copies = {}) {
 
         # Keeping the holes of sparse arrays
         for my $index (grep { exists $value->[$_] } 0 .. $#$value) {
-            _copy_element($value->[$index], \$copy->[$index], isweak($value->[$index]), $copies);
+            if (isweak($value->[$index])) {
+                push @$weak, [ $value->[$index], \$copy->[$index] ];
+            } else {
+                $copy->[$index] = _copy($value->[$index], $copies, $weak);
+            }
         }
     } else {
         for my $key (sort keys %$value) {
-            _copy_element($value->{$key}, \$copy->{$key}, isweak($value->{$key}), $copies);
+            if (isweak($value->{$key})) {
+                push @$weak, [ $value->{$key}, \$copy->{$key} ];
+            } else {
+                $copy->{$key} = _copy($value->{$key}, $copies, $weak);
+            }
         }
     }
 
+    $cloner_of{$copy} = $cloner_of{$value} if %cloner_of && exists $cloner_of{$value};
     Test2::Tools::FastCheck::Stringify::keep_to_string_method($value, $copy);
+    return $copy;
+}
+
+sub copy_containers ($value) {
+    my (%copies, @weak);
+    my $copy = _copy($value, \%copies, \@weak);
+
+    # Once everything is copied: the target of a weak reference gets replaced by its copy, if it has
+    # one. Else nothing would hold a copy.
+    for (@weak) {
+        my ($target, $into) = @$_;
+        $$into = $copies{ refaddr $target } // $target;
+        weaken($$into);
+    }
+
     return $copy;
 }
 

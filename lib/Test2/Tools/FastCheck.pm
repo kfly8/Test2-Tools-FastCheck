@@ -739,7 +739,7 @@ Perl code giving the value back, in ASCII. Define a method C<FC_TO_STRING> to ch
 C<FC_CLONE> if they are stateful, so that each run gets a fresh copy.
 
 The arrays and hashes are copied before reaching your functions, as shrinking starts from the originals. Those you give
-to C<fc-E<gt>constant> or C<fc-E<gt>constant_from> are yours, and stay the same references: do not modify them.
+to C<fc-E<gt>constant>, C<fc-E<gt>constant_from> or as C<nil> to C<fc-E<gt>option> are yours, and stay the same references: do not modify them.
 
 =head1 WRITING AN ARBITRARY
 

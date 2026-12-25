@@ -82,12 +82,14 @@ subtest 'gen' => sub {
 };
 
 subtest 'the other ways to a value' => sub {
-    my $unmapper = sub ($numbers) { pop @$numbers; return $numbers };
-    my $arb      = fc->array(fc->nat(9))->map(sub ($numbers) { $numbers }, $unmapper);
-    my $example  = [ 1, 2, 3 ];
-    my $details  =
-            fc->check(fc->property($arb, sub { 0 }), examples => [ [$example] ], end_on_failure => 1);
-    is($details->{counterexample}, [ [ 1, 2, 3 ] ], 'the function opposite to map');
+    my $unmapped = 0;
+    my $unmapper = sub ($numbers) { ++$unmapped; pop @$numbers; return [@$numbers] };
+    my $arb      = fc->array(fc->nat(9))->map(sub ($numbers) { [ @$numbers, 0 ] }, $unmapper);
+    my $example  = [ 1, 2, 3, 0 ];
+
+    fc->check(fc->property($arb, sub { 0 }), examples => [ [$example] ]);
+    ok($unmapped, 'the function opposite to map gets called');
+    is($example, [ 1, 2, 3, 0 ], 'and receives a copy');
 
     my @lengths;
 
@@ -149,6 +151,20 @@ subtest 'what the copies keep' => sub {
         return $node;
     });
     my @links;
+    my $weak_first = fc->constant(1)->map(sub ($n) {
+        my $child = [];
+        my $node  = { a => $child, z => $child };
+        weaken($node->{a});
+        return $node;
+    });
+
+    fc->assert(
+        fc->property($weak_first, sub ($node) {
+            push @links, [ isweak($node->{a}), refaddr($node->{a}) == refaddr($node->{z}) ];
+            return;
+        }),
+        num_runs => 1
+    );
 
     fc->assert(
         fc->property($tree, sub ($node) {
@@ -158,7 +174,7 @@ subtest 'what the copies keep' => sub {
         }),
         num_runs => 1
     );
-    is(\@links, [ [ T(), T() ] ], 'weak references');
+    is(\@links, [ [ T(), T() ], [ T(), T() ] ], 'weak references');
 
     my @printed;
     my $graph = fc->entity_graph(
