@@ -160,8 +160,7 @@ subtest 'interrupt_after_time_limit' => sub {
 };
 
 subtest 'equal values' => sub {
-    # Arrays and hashes get copied, objects do not
-    my $changing = fc->constant(1)->map(sub ($n) { bless [$n], 'My::Items' });
+    my $changing = fc->array(fc->constant(1), min_length => 1, max_length => 1);
     my $calls    = 0;
 
     fc->check(

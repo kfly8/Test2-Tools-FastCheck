@@ -12,7 +12,7 @@ use Test2::Tools::FastCheck::Arbitrary::Integer qw(integer nat);
 use Test2::Tools::FastCheck::Arbitrary::Wrappers qw(no_bias);
 use Test2::Tools::FastCheck::Stream;
 use Test2::Tools::FastCheck::Util qw(assert_unmappable fail is_boolean same_value value_key);
-use Test2::Tools::FastCheck::Value qw(clone_value has_clone_method keep_identity);
+use Test2::Tools::FastCheck::Value qw(clone_value has_clone_method);
 
 our @EXPORT_OK = qw(
     constant constant_from falsy boolean map_to_constant context
@@ -28,10 +28,7 @@ use constant {
     Stream => 'Test2::Tools::FastCheck::Stream'
 };
 
-sub new ($class, @values) {
-    keep_identity($_) for @values;
-    return bless { values => \@values }, $class;
-}
+sub new ($class, @values) { bless { values => \@values }, $class }
 
 sub generate ($self, $mrng, $bias_factor) {
     my $values = $self->{values};

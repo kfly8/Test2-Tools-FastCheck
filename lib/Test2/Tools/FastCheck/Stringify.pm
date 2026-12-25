@@ -27,14 +27,6 @@ sub set_to_string_method ($ref, $stringifier) {
     return $ref;
 }
 
-# A copy gets printed as the original
-sub keep_to_string_method ($from, $to) {
-    return unless %stringifier_of && exists $stringifier_of{$from};
-
-    $stringifier_of{$to} = $stringifier_of{$from};
-    return;
-}
-
 sub has_to_string_method ($v) {
     return !!0 unless ref $v;
     return !!(exists $stringifier_of{$v} || blessed($v) && $v->can('FC_TO_STRING'));

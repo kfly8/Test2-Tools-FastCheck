@@ -28,29 +28,15 @@ sub can_shrink_without_context ($self, $value) { !!0 }
 
 sub shrink ($self, $value, $context) { Test2::Tools::FastCheck::Stream->nil }
 
-# Functions given from outside of FastCheck receive copies, see Value.pm. The ones of FastCheck do
-# not modify what they receive, and may rely on its identity.
-sub on_copies ($function, $package) {
-    return $function if $package =~ /\ATest2::Tools::FastCheck(?:::|\z)/;
-
-    return sub ($value) {
-        scalar $function->(Test2::Tools::FastCheck::Value::copy_containers($value));
-    };
-}
-
 sub filter ($self, $refinement) {
-    $refinement = on_copies($refinement, scalar caller);
     return Test2::Tools::FastCheck::Arbitrary::Filter->new($self, $refinement);
 }
 
 sub map ($self, $mapper, $unmapper = undef) {
-    $mapper   = on_copies($mapper, scalar caller);
-    $unmapper = on_copies($unmapper, scalar caller) if $unmapper;
     return Test2::Tools::FastCheck::Arbitrary::Map->new($self, $mapper, $unmapper);
 }
 
 sub chain ($self, $chainer) {
-    $chainer = on_copies($chainer, scalar caller);
     return Test2::Tools::FastCheck::Arbitrary::Chain->new($self, $chainer);
 }
 
@@ -130,7 +116,8 @@ sub new ($class, $arb, $mapper, $unmapper = undef) {
 
 sub _map_with_clone_if_needed ($v, $mapper) {
     my $source_value = $v->value;
-    my $mapped_value = $mapper->($source_value);
+    my $argument     = $source_value;    # $_[0] is an alias, the source has to stay as it is
+    my $mapped_value = $mapper->($argument);
 
     if ($v->has_to_be_cloned && ref $mapped_value && !has_clone_method($mapped_value)) {
         set_clone_method($mapped_value, sub { (_map_with_clone_if_needed($v, $mapper))[0] });
