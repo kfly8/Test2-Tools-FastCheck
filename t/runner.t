@@ -63,6 +63,20 @@ sub ref_is_or_eq ($got, $expected) {
         : is($got, $expected, 'error kept as is');
 }
 
+subtest 'modified arguments' => sub {
+    my $assigned = fc->check(fc->property(fc->constant(7), sub { $_[0] = 42; 0 }));
+    is $assigned->{counterexample}, [7], 'assigning to $_[0] only changes the argument';
+
+    my $runs   = 0;
+    my $mapped = fc->nat(50)->map(sub { my $n = $_[0]; $_[0] = 1000; $n });
+    my $shrunk = fc->check(fc->property($mapped, sub ($n) { ++$runs > 1000 || $n < 10 }), seed => 42);
+    is $shrunk->{counterexample}, [10], 'the same in the function of map';
+
+    # As in fast-check, containers are not copied
+    my $emptied = fc->check(fc->property(fc->constant([ 1, 2 ]), sub ($numbers) { @$numbers = (); 0 }));
+    is $emptied->{counterexample}, [ [] ], 'a modified array is reported as it is left';
+};
+
 subtest 'report' => sub {
     my $error = dies { fc->assert($lt50, seed => 9, num_runs => 1000) };
     isa_ok $error, 'Test2::Tools::FastCheck::Failure';
