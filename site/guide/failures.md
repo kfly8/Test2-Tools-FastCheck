@@ -70,6 +70,11 @@ With `seed` only, all the runs are played again.
 Once fixed, remove `seed`, `path` and `end_on_failure`: with them, the property tries the same values at each execution, and stops
 looking for new failures. Keep the counterexample for the next times instead: `examples => [ [ [] ] ]`.
 
+## Values computed by the property
+
+The counterexample holds the generated values, not what the property computed from them. An assertion such as `is` shows
+the two values it compared. Name the assertions to tell which one failed: `is $total, $expected, "total of $currency"`.
+
 ## Print your objects
 
 Values are reported as Perl code. Define `FC_TO_STRING` in your classes to choose how their instances are printed.
@@ -90,3 +95,6 @@ property 'above the diagonal' => [$point], sub ($p) { ok $p->{x} <= $p->{y} };
 
 done_testing;
 ```
+
+The same goes for an object made by `map`: without `FC_TO_STRING`, the report shows the object, not the values it was
+made from.

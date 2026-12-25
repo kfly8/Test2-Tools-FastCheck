@@ -59,6 +59,9 @@ any tool based on Test2, [Test::More](https://metacpan.org/pod/Test%3A%3AMore) i
 `$code` may be an `async sub`, see ["ASYNCHRONOUS CODE"](#asynchronous-code). Otherwise, what it returns is ignored. On the other hand, at least one assertion must have been
 executed by the runs. See ["PARAMETERS"](#parameters) for `%parameters`. Returns true if the property holds.
 
+`$code` must not modify the arrays, hashes and objects it receives: shrinking starts from them, and may never end. Work
+on a copy, such as `my @copy = @$numbers`.
+
 ## fc
 
 Gives access to everything else, as methods: `fc->integer`, `fc->pre`...
@@ -106,6 +109,7 @@ execution, and stops looking for new failures. Consider keeping the counterexamp
 - examples
 
     Array reference of lists of values to be executed first: `examples => [ [ 1, 'a' ], [ 2, 'b' ] ]`.
+    They count among the `num_runs` runs.
 
 - verbose
 
@@ -287,6 +291,8 @@ fc->oneof({ weight => 5, arbitrary => fc->nat }, { weight => 1, arbitrary => fc-
 fc->oneof({ with_cross_shrink => 1 }, fc->constant(undef), $complex)
 ```
 
+`constant_from` shrinks to its first value, so put the simplest one first.
+
 The optional first parameter of `oneof` accepts `max_depth`, `depth_size`, `depth_identifier` and
 `with_cross_shrink`: shrink towards the first arbitrary, whatever the one the value comes from.
 
@@ -318,9 +324,17 @@ my $tree = fc->letrec(sub ($tie) {
 })->{tree};
 ```
 
-`fc->memo(sub ($n) { ... })` returns a function building an arbitrary given a maximal depth.
+`fc->memo(sub ($n) { ... })` returns a function building an arbitrary given a maximal depth. Called from itself
+without argument, it builds the level below:
 
 ```perl
+my $nested;
+$nested = fc->memo(sub ($n) {
+    my $leaf = fc->nat;
+    return $n <= 1 ? $leaf : fc->oneof($leaf, fc->tuple($nested->(), $nested->()));
+});
+my $up_to_three_levels = $nested->(3);
+
 my $graph = fc->entity_graph(
     { employee => { name => fc->string }, team => { name => fc->string } },
     {

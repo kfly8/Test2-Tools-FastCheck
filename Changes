@@ -1,6 +1,8 @@
 Revision history for Perl extension Test2-Tools-FastCheck
 
 {{$NEXT}}
+    - Document what a property must not do with its values, how constant_from shrinks, examples and
+      num_runs, and recursion with memo.
 
 v0.0.2 2026-12-25T05:12:15Z
 
