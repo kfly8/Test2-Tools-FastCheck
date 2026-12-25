@@ -19,11 +19,13 @@ is $num_calls, 10, 'runs';
 done_testing;
 ```
 
-To run more of them from time to time, for instance at night, read an environment variable:
+To run more of them from time to time, for instance at night, set an environment variable. There is nothing to change in the tests:
 
-```perl
-fc->configure_global(num_runs => $ENV{NUM_RUNS} // 100);
+```sh
+FAST_CHECK_NUM_RUNS=10000 prove -l t
 ```
+
+It takes precedence over `fc->configure_global`, but not over the `num_runs` of a property.
 
 ## Plugins
 
