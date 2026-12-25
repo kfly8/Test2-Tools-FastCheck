@@ -45,7 +45,8 @@ sub func ($arb) {
                         my $repr  = stringify(\@args);
                         my $value = $outs->[ hash("$seed$repr") % @$outs ];
                         $recorded{$repr} = $value;
-                        return clone_if_needed($value);
+                        my $own = clone_if_needed($value);
+                        return Test2::Tools::FastCheck::Value::copy_containers($own);
                     },
                     clone     => sub { $producer->($producer) },
                     to_string => sub {
@@ -205,7 +206,7 @@ sub generate ($self, $mrng, $bias_factor) {
                 ++$num_seen;
                 push @seen_values, $value if $history;
 
-                return $value;
+                return Test2::Tools::FastCheck::Value::copy_containers($value);
             },
             clone     => sub { $producer->($producer) },
             to_string =>
@@ -289,7 +290,7 @@ sub _build_value ($self, $mrng, $bias_factor, $pre_built_values) {
             if ($pre_built && $pre_built->{arb} == $arb) {
                 push @history, {%$pre_built};
                 $local_mrng = $pre_built->{mrng}->clone;
-                return $pre_built->{get_value}->();
+                return Test2::Tools::FastCheck::Value::copy_containers($pre_built->{get_value}->());
             }
 
             my $g = $arb->generate($local_mrng, $bias_factor);
@@ -301,10 +302,10 @@ sub _build_value ($self, $mrng, $bias_factor, $pre_built_values) {
                 mrng    => $local_mrng->clone
             };
 
-            return $g->value;
+            return Test2::Tools::FastCheck::Value::copy_containers($g->value);
         },
         values => sub {
-            map { $_->{value} } @history;
+            map { Test2::Tools::FastCheck::Value::copy_containers($_->{value}) } @history;
         },
         clone =>
             sub { $self->_build_value($context->{mrng}, $bias_factor, $pre_built_values)->value },

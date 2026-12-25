@@ -41,6 +41,7 @@ sub memo ($builder) {
 }
 
 sub chain_until ($start_arb, $chainer) {
+    $chainer = Test2::Tools::FastCheck::Arbitrary::on_copies($chainer, scalar caller);
     return Test2::Tools::FastCheck::Arbitrary::ChainUntil->new($start_arb, $chainer);
 }
 

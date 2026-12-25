@@ -56,6 +56,11 @@ Values:
 Execution:
 
 - The predicate of `fc->property` fails when it dies or returns a defined false value.
+- The predicate, `fc->gen`, `fc->func`, `fc->iterator` and the functions given to `map`, `chain`, `chain_until` and
+  `filter` receive copies of
+  the arrays and hashes. fast-check passes the values it shrinks from: a predicate doing `numbers.push(99)` shrinks
+  forever. In Perl, modifying the arguments is common. Objects, tied containers, and what is given to `constant`, are not
+  copied.
 - `assert`, `check`... wait for the end of the runs instead of returning a promise: Perl can run its event loop from
   anywhere, and tests are usually not asynchronous.
 - `timeout` and `interrupt_after_time_limit` abort a run waiting for something asynchronous. Otherwise, time is

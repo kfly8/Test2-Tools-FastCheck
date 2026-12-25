@@ -69,8 +69,9 @@ done_testing;
 
 ## Leave the values as they are
 
-A property must not modify the arrays, hashes and objects it receives: [shrinking](/guide/failures#shrinking) starts
-from them, and may never end. Work on a copy, such as `my @copy = @$numbers`.
+A property may modify the arrays and hashes it receives: each run gets its own copies, as do the functions of `map`,
+`chain` and `filter`. Objects are not copied, nor what is given to `fc->constant`: modifying those can make
+[shrinking](/guide/failures#shrinking) endless.
 
 ## Without Test2
 
