@@ -78,8 +78,11 @@ property 'sorts numbers' => [ fc->array(fc->nat) ], sub ($numbers) { ... },
     seed => 258, path => "0:1:2:6", end_on_failure => 1;
 ```
 
-With `seed` only, all the runs are played again. Once the bug is fixed, consider keeping the
-counterexample with `examples => [ [ [ 2, 10 ] ] ]`.
+With `seed` only, all the runs are played again.
+
+Once the bug is fixed, remove these parameters: with them, the property tries the same values at each
+execution, and stops looking for new failures. Consider keeping the counterexample instead, with
+`examples => [ [ [ 2, 10 ] ] ]`.
 
 # PARAMETERS
 
@@ -90,7 +93,7 @@ counterexample with `examples => [ [ [ 2, 10 ] ] ]`.
 - seed
 
     Integer from which everything is derived. A new one is picked for each property by default, so that
-    each execution tries other values. Set it to replay a failure, and do not keep it afterwards.
+    each execution tries other values. Only set it to replay a failure.
 
 - path
 

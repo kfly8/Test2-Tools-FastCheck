@@ -65,10 +65,10 @@ property 'small' => [ fc->nat(1000) ], sub ($n) {
 done_testing;
 ```
 
-With `seed` only, all the runs are played again. Remove it afterwards: a property with a `seed` tries the same values at each
-execution, so it stops looking for new failures.
+With `seed` only, all the runs are played again.
 
-Once fixed, keep the counterexample for the next times: `examples => [ [ [] ] ]`.
+Once fixed, remove `seed`, `path` and `end_on_failure`: with them, the property tries the same values at each execution, and stops
+looking for new failures. Keep the counterexample for the next times instead: `examples => [ [ [] ] ]`.
 
 ## Print your objects
 
