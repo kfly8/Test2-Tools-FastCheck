@@ -45,6 +45,7 @@ fieldhash my %kept;
 sub keep_identity ($ref) {
     my $type = ref $ref;
     return if $type ne 'ARRAY' && $type ne 'HASH' or exists $kept{$ref};
+    return if $type eq 'ARRAY' ? tied @$ref : tied %$ref;
 
     $kept{$ref} = !!1;
     keep_identity($_) for $type eq 'ARRAY' ? @$ref : @$ref{ sort keys %$ref };
@@ -87,7 +88,7 @@ sub _copy ($value, $copies, $weak) {
     if (%cloner_of && exists $cloner_of{$value}) {
         # The original rebuilds the value from the items it has been made of
         my $cloner = $cloner_of{$value};
-        $cloner_of{$copy} = sub { copy_containers($cloner->()) };
+        $cloner_of{$copy} = sub { copy_containers(scalar $cloner->()) };
     }
     Test2::Tools::FastCheck::Stringify::keep_to_string_method($value, $copy);
     return $copy;

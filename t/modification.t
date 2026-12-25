@@ -154,6 +154,28 @@ subtest 'what is not copied' => sub {
     is(refaddr($received[1]), refaddr($object), 'object');
 };
 
+package My::Fetching {
+    sub TIEHASH ($class) { bless {}, $class }
+
+    sub FETCH ($self, $key) { $key }
+}
+
+subtest 'what cannot be enumerated, or cares about its context' => sub {
+    tie my %fetching, 'My::Fetching';
+    ok(fc->constant({ nested => \%fetching }), 'a tied hash in a constant');
+
+    my $stateful = fc->constant(1)->map(sub ($n) {
+        fc->set_clone_method([], sub { wantarray ? (1, 2) : [3] });
+    });
+    my @clones;
+
+    fc->assert(
+        fc->property($stateful, sub ($value) { push @clones, fc->clone_if_needed($value); return }),
+        num_runs => 1
+    );
+    is(\@clones, [ [3] ], 'a cloner is called in scalar context');
+};
+
 subtest 'what the copies keep' => sub {
     my $arb =
             fc->array(fc->nat(9))
