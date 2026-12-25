@@ -129,7 +129,7 @@ for my $case (@cases) {
 }
 
 subtest 'missing arguments' => sub {
-    like dies { fc->array() }, qr/^Too few arguments.* at \Q$0\E line/, 'reports the line of the call';
+    like dies { fc->array() }, qr/^Too few arguments.* at \Q$0\E line/, 'reports the caller';
 };
 
 subtest letrec => sub {
