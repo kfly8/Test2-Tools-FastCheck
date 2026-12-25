@@ -89,7 +89,8 @@ counterexample with `examples => [ [ [ 2, 10 ] ] ]`.
 
 - seed
 
-    Integer from which everything is derived. A new one is picked for each property by default.
+    Integer from which everything is derived. A new one is picked for each property by default, so that
+    each execution tries other values. Set it to replay a failure, and do not keep it afterwards.
 
 - path
 
