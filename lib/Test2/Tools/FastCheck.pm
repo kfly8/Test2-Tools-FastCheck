@@ -209,7 +209,8 @@ executed by the runs. See L</PARAMETERS> for C<%parameters>. Returns true if the
 
 C<$code> must not modify the arrays, hashes and objects it receives: shrinking starts from them, so the counterexample can
 be wrong, and the search may never end. Work on a copy, such as C<my @copy = @$numbers>. The same goes for the functions
-given to C<map>, C<chain> and C<filter>. fast-check works the same way, see
+given to C<map>, C<chain>, C<chain_until> and C<filter>, and for the values coming from C<fc-E<gt>gen>, from the functions
+of C<fc-E<gt>func> and from C<fc-E<gt>iterator>. fast-check works the same way, see
 L<dubzzz/fast-check#3237|https://github.com/dubzzz/fast-check/issues/3237>.
 
 =head2 fc

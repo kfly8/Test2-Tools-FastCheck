@@ -96,8 +96,10 @@ property 'sorting keeps the length' => [ fc->array(fc->integer) ], sub ($numbers
 done_testing;
 ```
 
-This copies one level. For nested values, use `dclone` from `Storable`. The functions given to `map`, `chain` and `filter`
-must not modify what they receive either.
+This copies one level. For nested values, use `dclone` from `Storable`.
+
+The same goes for what the functions given to `map`, `chain`, `chain_until` and `filter` receive, and for the values coming
+from `fc->gen`, from the functions of `fc->func` and from `fc->iterator`.
 
 fast-check works the same way. Copying every value would slow down all the properties, as its author explains in
 [dubzzz/fast-check#3237](https://github.com/dubzzz/fast-check/issues/3237).

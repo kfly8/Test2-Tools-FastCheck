@@ -61,7 +61,8 @@ executed by the runs. See ["PARAMETERS"](#parameters) for `%parameters`. Returns
 
 `$code` must not modify the arrays, hashes and objects it receives: shrinking starts from them, so the counterexample can
 be wrong, and the search may never end. Work on a copy, such as `my @copy = @$numbers`. The same goes for the functions
-given to `map`, `chain` and `filter`. fast-check works the same way, see
+given to `map`, `chain`, `chain_until` and `filter`, and for the values coming from `fc->gen`, from the functions
+of `fc->func` and from `fc->iterator`. fast-check works the same way, see
 [dubzzz/fast-check#3237](https://github.com/dubzzz/fast-check/issues/3237).
 
 ## fc
