@@ -1,7 +1,7 @@
 use v5.36;
 use Test2::V0;
 use Test2::Tools::FastCheck;
-use Scalar::Util qw(refaddr);
+use Scalar::Util qw(isweak refaddr weaken);
 
 # The code receiving generated arrays and hashes may modify them: the shrinking ends, and gives the
 # same results as with code working on copies. Not in fast-check.
@@ -81,6 +81,32 @@ subtest 'gen' => sub {
     like($shown[0], qr/\A\[\[\d+,\d+,\d+/, 'the failure comes from the predicate');
 };
 
+subtest 'the other ways to a value' => sub {
+    my $unmapper = sub ($numbers) { pop @$numbers; return $numbers };
+    my $arb      = fc->array(fc->nat(9))->map(sub ($numbers) { $numbers }, $unmapper);
+    my $example  = [ 1, 2, 3 ];
+    my $details  =
+            fc->check(fc->property($arb, sub { 0 }), examples => [ [$example] ], end_on_failure => 1);
+    is($details->{counterexample}, [ [ 1, 2, 3 ] ], 'the function opposite to map');
+
+    my @lengths;
+
+    fc->assert(
+        fc->property(fc->gen, fc->func(fc->array(fc->nat(9))), sub ($g, $f) {
+            $g->(sub { fc->array(fc->nat(9)) });
+            my ($generated) = $g->values;
+            push @$generated, 99;
+            my $returned = $f->(1);
+            my $length   = @$returned;
+            push @$returned, 99;
+            push @lengths, [ scalar(($g->values)[0]->@*) + 1 - @$generated, @{ $f->(1) } - $length ];
+            return;
+        }),
+        num_runs => 10
+    );
+    is(\@lengths, [ ([ 0, 0 ]) x 10 ], 'values of fc->gen, and what a generated function returns');
+};
+
 subtest 'what is not copied' => sub {
     my $shared = [];
     my $object = bless {}, 'My::Object';
@@ -115,6 +141,24 @@ subtest 'what the copies keep' => sub {
         num_runs => 20
     );
     ok((grep { $_ > 0 } @holes), 'holes of sparse arrays');
+
+    my $tree = fc->constant(1)->map(sub ($n) {
+        my $child = {};
+        my $node  = { children => [$child] };
+        weaken($child->{parent} = $node);
+        return $node;
+    });
+    my @links;
+
+    fc->assert(
+        fc->property($tree, sub ($node) {
+            my $child = $node->{children}[0];
+            push @links, [ isweak($child->{parent}), refaddr($child->{parent}) == refaddr($node) ];
+            return;
+        }),
+        num_runs => 1
+    );
+    is(\@links, [ [ T(), T() ] ], 'weak references');
 
     my @printed;
     my $graph = fc->entity_graph(

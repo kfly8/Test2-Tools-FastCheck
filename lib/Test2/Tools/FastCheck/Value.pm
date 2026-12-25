@@ -6,7 +6,7 @@ use v5.36;
 
 use Exporter 'import';
 use Hash::Util::FieldHash qw(fieldhash);
-use Scalar::Util qw(blessed refaddr);
+use Scalar::Util qw(blessed isweak refaddr weaken);
 use Test2::Tools::FastCheck::Stringify ();
 
 our @EXPORT_OK =
@@ -47,7 +47,20 @@ sub keep_identity ($ref) {
     return;
 }
 
-# Objects are not copied. $copies keeps what is shared, or cyclic, the same way in the copy.
+# A weak reference stays weak. Its target gets replaced by its copy when already made, as for a link
+# to a parent: else nothing would hold the copy.
+sub _copy_element ($value, $into, $is_weak, $copies) {
+    if (!$is_weak) {
+        $$into = copy_containers($value, $copies);
+        return;
+    }
+
+    $$into = $copies->{ refaddr $value } // $value;
+    weaken($$into);
+    return;
+}
+
+# Objects and tied containers are not copied. $copies keeps what is shared, or cyclic, the same way in the copy.
 sub copy_containers ($value, $copies = {}) {
     my $type = ref $value;
 
@@ -63,10 +76,12 @@ sub copy_containers ($value, $copies = {}) {
 
         # Keeping the holes of sparse arrays
         for my $index (grep { exists $value->[$_] } 0 .. $#$value) {
-            $copy->[$index] = copy_containers($value->[$index], $copies);
+            _copy_element($value->[$index], \$copy->[$index], isweak($value->[$index]), $copies);
         }
     } else {
-        $copy->{$_} = copy_containers($value->{$_}, $copies) for sort keys %$value;
+        for my $key (sort keys %$value) {
+            _copy_element($value->{$key}, \$copy->{$key}, isweak($value->{$key}), $copies);
+        }
     }
 
     Test2::Tools::FastCheck::Stringify::keep_to_string_method($value, $copy);

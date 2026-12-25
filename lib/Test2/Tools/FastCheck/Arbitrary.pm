@@ -44,7 +44,8 @@ sub filter ($self, $refinement) {
 }
 
 sub map ($self, $mapper, $unmapper = undef) {
-    $mapper = _on_copies($mapper, scalar caller);
+    $mapper   = _on_copies($mapper, scalar caller);
+    $unmapper = _on_copies($unmapper, scalar caller) if $unmapper;
     return Test2::Tools::FastCheck::Arbitrary::Map->new($self, $mapper, $unmapper);
 }
 
