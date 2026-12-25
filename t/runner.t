@@ -69,12 +69,26 @@ subtest 'modified arguments' => sub {
 
     my $runs   = 0;
     my $mapped = fc->nat(50)->map(sub { my $n = $_[0]; $_[0] = 1000; $n });
-    my $shrunk = fc->check(fc->property($mapped, sub ($n) { ++$runs > 1000 || $n < 10 }), seed => 42);
-    is $shrunk->{counterexample}, [10], 'the same in the function of map';
+    my $small  = fc->property($mapped, sub ($n) { ++$runs > 1000 || $n < 10 });
+    is fc->check($small, seed => 42)->{counterexample}, [10], 'the same in the function of map';
 
-    # As in fast-check, containers are not copied
-    my $emptied = fc->check(fc->property(fc->constant([ 1, 2 ]), sub ($numbers) { @$numbers = (); 0 }));
-    is $emptied->{counterexample}, [ [] ], 'a modified array is reported as it is left';
+    my $chained = fc->chain_until(fc->constant(7), sub { $_[0] = 42; undef });
+    is [ fc->sample($chained, 1) ], [7], 'and in the one of chain_until';
+
+    # Containers are not copied: fast-check reports the same sorted array, with as many runs
+    $runs = 0;
+    my $sorting = fc->property(
+        fc->array(fc->integer),
+        sub ($numbers) {
+            ++$runs;
+            my @before = @$numbers;
+            @$numbers = sort { $a <=> $b } @$numbers;
+            return "@before" eq "@$numbers";
+        }
+    );
+    my $sorted = [ [ -246443128, 0, 0, 0, 0, 0, 0, 440518484 ] ];
+    is fc->check($sorting, seed => 42)->{counterexample}, $sorted, 'modified arrays are not copied';
+    is $runs, 251, 'number of runs';
 };
 
 subtest 'report' => sub {
