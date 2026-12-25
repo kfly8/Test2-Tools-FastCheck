@@ -56,34 +56,9 @@ jobs:
         env:
           ASYNC_TESTS: required # instead of skipping what is not installed
 
-  # What tagpr.yml and release-build.yml do, before a release needs it. Twice, as it has to give the same archive.
+  # What tagpr.yml and release.yml do, before a release needs it
   dist:
-    runs-on: ubuntu-26.04
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v7.0.1
-        with:
-          fetch-depth: 0 # the contributors come from the history
-          persist-credentials: false
-      - uses: shogo82148/actions-setup-perl@v1.44.6
-        with:
-          perl-version: "5.42.3" # exact, to get the same archive
-          enable-modules-cache: false
-      - run: cpm install -g --no-default-resolvers --resolver 02packages,02packages.details.txt,https://cpan.metacpan.org
-        working-directory: author/release
-      # tagpr goes on when minil prepare fails: its pull request would release META.json with the previous version
-      - run: |
-          version=$(jq --raw-output .version META.json)
-          grep --fixed-strings --line-regexp "our \$VERSION = \"$version\";" lib/Test2/Tools/FastCheck.pm
-      - run: minil prepare v999.0.0
-      - run: |
-          for directory in first second; do
-            mkdir "$RUNNER_TEMP/$directory"
-            minil dist --skip-prepare --no-test
-            mv Test2-Tools-FastCheck-*.tar.gz "$RUNNER_TEMP/$directory"
-          done
-          diff --recursive "$RUNNER_TEMP/first" "$RUNNER_TEMP/second"
-          sha256sum "$RUNNER_TEMP"/first/*
+    uses: kfly8/cpan-workflows/.github/workflows/dist.yml@5d93baffaaa60867b52a59786052ec769998bc79 # v1.1.0
 
   format:
     runs-on: ubuntu-26.04

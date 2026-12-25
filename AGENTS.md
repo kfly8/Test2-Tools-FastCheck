@@ -58,11 +58,12 @@ What runs on GitHub Actions is locked. After any change, commit the lock too: `l
 the modules fail otherwise.
 
 - Actions: `.github/workflows/actions.lock`, written by [gh actions-lock](https://github.com/github/gh-actions-lock).
-  Run it after having changed a `uses:`. Dependabot updates both, every month.
+  Run it after having changed a `uses:`. Dependabot updates both, every month. It does not support the workflows of
+  another repository: the ones of [cpan-workflows](https://github.com/kfly8/cpan-workflows) are pinned to a commit.
 - npm: `package-lock.json`, installed by `npm ci --ignore-scripts`.
-- CPAN, for what gets published: `author/release/` (Minilla) and `site/` (Future) have a `cpanfile`, and an index of
-  CPAN reduced to what it needs, `02packages.details.txt`. `cpm` cannot install anything else. After having changed the
-  `cpanfile`, run `perl author/lock.pl author/release` or `perl author/lock.pl site`, with Perl 5.42 and Carton.
+- CPAN, for what gets published: `site/` (Future) has a `cpanfile`, and an index of CPAN reduced to what it needs,
+  `02packages.details.txt`. `cpm` cannot install anything else. After having changed the `cpanfile`, run
+  `perl author/lock.pl site`, with Perl 5.42 and Carton. Minilla is locked the same way by cpan-workflows.
 - CPAN, for the tests: nothing is locked, on purpose. They have to fail when a new version of a dependency breaks the
   module, as it would for the users. These jobs can only read the repository, and publish nothing.
 - Caches: none, as any job of `main` can write in the ones restored by another job, including the release.
@@ -71,16 +72,17 @@ the modules fail otherwise.
 
 ## Release
 
-GitHub Actions does everything, a local machine nothing. To release, merge the pull request of tagpr.
+GitHub Actions does everything, a local machine nothing. To release, merge the pull request of tagpr. The workflows are
+shared with other modules, in [cpan-workflows](https://github.com/kfly8/cpan-workflows).
 
 1. Each pull request describes what the users will notice under `{{$NEXT}}` in `Changes`.
 2. `tagpr.yml` runs on each push to `main`, and keeps a pull request open: the new version, `Changes` and `META.json`,
    written by `minil prepare`. Its CI starts once somebody approves it, on its page.
 3. The next version is v0.0.2 after v0.0.1. For another one, give the label `tagpr:minor` or `tagpr:major` to this pull
    request, then `gh workflow run tagpr` to write it again.
-4. Merging it creates the tag, and starts `release.yml`: tests of the tag, `release-build.yml` for the archive and the
-   attestation of where it comes from, upload to PAUSE, then a release on GitHub. This cannot be undone: PAUSE does not
-   accept the same version twice, and the releases are immutable.
+4. Merging it creates the tag, and starts `release.yml`: tests of the tag, archive and attestation of where it comes
+   from, upload to PAUSE, then a release on GitHub. This cannot be undone: PAUSE does not accept the same version twice,
+   and the releases are immutable.
 
 When a job fails, run it again from its page. The upload uses `PAUSE_TOKEN`, a secret of the environment `pause`, which
 only accepts the tags `v*`. Create it on [PAUSE](https://pause.perl.org/pause/authenquery?ACTION=new_token).
@@ -88,9 +90,11 @@ only accepts the tags `v*`. Create it on [PAUSE](https://pause.perl.org/pause/au
 Anybody can check an archive, whether it comes from CPAN or GitHub:
 
 ```sh
-gh attestation verify Test2-Tools-FastCheck-v0.0.1.tar.gz --repo kfly8/Test2-Tools-FastCheck \
-    --signer-workflow kfly8/Test2-Tools-FastCheck/.github/workflows/release-build.yml
+gh attestation verify Test2-Tools-FastCheck-v0.0.2.tar.gz --repo kfly8/Test2-Tools-FastCheck \
+    --signer-workflow kfly8/cpan-workflows/.github/workflows/build.yml
 ```
+
+v0.0.1 has been built by `kfly8/Test2-Tools-FastCheck/.github/workflows/release-build.yml` instead.
 
 ## Site
 
