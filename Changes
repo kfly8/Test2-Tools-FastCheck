@@ -2,6 +2,8 @@ Revision history for Perl extension Test2-Tools-FastCheck
 
 {{$NEXT}}
 
+v0.0.2 2026-12-25T05:12:15Z
+
     - property reads the default number of runs from the environment variable FAST_CHECK_NUM_RUNS
     - fc->pre accepts a match, such as fc->pre($text =~ /a/), instead of failing when it does not match
     - Document that seed, path and end_on_failure are to be removed once a failure is fixed
