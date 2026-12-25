@@ -56,11 +56,15 @@ subtest 'functions of map, chain and filter' => sub {
     );
 
     my $chained = outcome(
-        fc->property($arb->chain(sub ($numbers) { push @$numbers, 99; fc->constant($numbers) }), $predicate)
+        fc->property(
+            $arb->chain(sub ($numbers) { push @$numbers, 99; fc->constant($numbers) }),
+            $predicate
+        )
     );
     is($chained->[3], $mapped->[3], 'chain');
 
-    my $filtered = outcome(fc->property($arb->filter(sub ($numbers) { push @$numbers, 99; 1 }), $predicate));
+    my $appending_filter = $arb->filter(sub ($numbers) { push @$numbers, 99; 1 });
+    my $filtered         = outcome(fc->property($appending_filter, $predicate));
     is($filtered, outcome(fc->property($arb->filter(sub { 1 }), $predicate)), 'filter');
 };
 
@@ -101,7 +105,8 @@ subtest 'the other ways to a value' => sub {
             my $returned = $f->(1);
             my $length   = @$returned;
             push @$returned, 99;
-            push @lengths, [ scalar(($g->values)[0]->@*) + 1 - @$generated, @{ $f->(1) } - $length ];
+            my ($kept) = $g->values;
+            push @lengths, [ @$kept + 1 - @$generated, @{ $f->(1) } - $length ];
             return;
         }),
         num_runs => 10
@@ -109,10 +114,36 @@ subtest 'the other ways to a value' => sub {
     is(\@lengths, [ ([ 0, 0 ]) x 10 ], 'values of fc->gen, and what a generated function returns');
 };
 
+subtest 'chain_until and iterator' => sub {
+    my $appending = sub ($numbers) { push @$numbers, 99; return };
+    my $chained   = fc->chain_until(fc->array(fc->nat(9)), $appending);
+    my $details   = fc->check(fc->property($chained, sub { 0 }), seed => 7);
+    is($details->{counterexample}, [ [] ], 'the function of chain_until');
+
+    my $report = fc->check(
+        fc->property(fc->iterator(fc->array(fc->nat(9), max_length => 0)), sub ($it) {
+            push @{ $it->next }, 99;
+            return 0;
+        }),
+        seed => 7
+    );
+    unlike(fc->stringify($report->{counterexample}), qr/99/, 'what an iterator has emitted');
+};
+
 subtest 'what is not copied' => sub {
     my $shared = [];
     my $object = bless {}, 'My::Object';
     my @received;
+
+    my $child  = {};
+    my $nested = fc->constant([$child])->map(sub ($list) { [ $list, $list->[0] ] });
+    fc->assert(
+        fc->property($nested, sub ($pair) {
+            is(refaddr($pair->[1]), refaddr($child), 'contained in a constant');
+            return;
+        }),
+        num_runs => 1
+    );
 
     fc->assert(
         fc->property(fc->constant($shared), fc->constant($object), sub { @received = @_; 1 }),
@@ -124,7 +155,9 @@ subtest 'what is not copied' => sub {
 };
 
 subtest 'what the copies keep' => sub {
-    my $arb = fc->array(fc->nat(9))->map(sub ($numbers) { +{ first => $numbers, again => $numbers } });
+    my $arb =
+            fc->array(fc->nat(9))
+            ->map(sub ($numbers) { +{ first => $numbers, again => $numbers } });
     my @received;
 
     fc->assert(fc->property($arb, sub ($pair) { push @received, $pair; 1 }), num_runs => 1);
@@ -182,7 +215,8 @@ subtest 'what the copies keep' => sub {
         { user => { friend => { arity => '1', type => 'user' } } }
     );
 
-    fc->assert(fc->property($graph, sub ($g) { push @printed, fc->stringify($g); 1 }), num_runs => 5);
+    my $printing = fc->property($graph, sub ($g) { push @printed, fc->stringify($g); 1 });
+    fc->assert($printing, num_runs => 5);
     like($printed[-1], qr/<user#\d+>/, 'how an entity gets printed');
 };
 

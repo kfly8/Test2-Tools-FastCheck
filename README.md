@@ -60,7 +60,8 @@ any tool based on Test2, [Test::More](https://metacpan.org/pod/Test%3A%3AMore) i
 executed by the runs. See ["PARAMETERS"](#parameters) for `%parameters`. Returns true if the property holds.
 
 `$code` may modify the arrays and hashes it receives: each run gets its own copies, as do the functions of `map`,
-`chain` and `filter`. Objects are not copied, nor what is given to `fc->constant`: see [VALUES](#values).
+`chain` and `filter`. Objects are not copied, nor what is given to `fc->constant`: see
+[MODIFYING THE VALUES](#modifying-the-values).
 
 ## fc
 
@@ -609,8 +610,15 @@ fc->log_statistics(fc->statistics(fc->nat, sub ($n) { $n < 100 ? 'small' : 'larg
 Perl code giving the value back, in ASCII. Define a method `FC_TO_STRING` to choose how your objects are printed. Define
 `FC_CLONE` if they are stateful, so that each run gets a fresh copy.
 
-The arrays and hashes are copied before reaching your functions, as shrinking starts from the originals. Those you give
-to `fc->constant`, `fc->constant_from` or as `nil` to `fc->option` are yours, and stay the same references: do not modify them.
+# MODIFYING THE VALUES
+
+Shrinking starts from the values generated: modifying them would make it wrong, or endless. So the arrays and hashes
+are copied before reaching the property, `fc->gen`, the functions of `fc->func` and `fc->iterator`, and your functions
+given to `map`, `chain`, `chain_until` and `filter`.
+
+Are not copied: objects, tied arrays and hashes, and what you give to `fc->constant`, `fc->constant_from` or as `nil` to
+`fc->option`, which stay the same references. Do not modify those, nor what other functions receive, such as the
+`selector` of `fc->unique_array`.
 
 # WRITING AN ARBITRARY
 

@@ -45,7 +45,8 @@ sub func ($arb) {
                         my $repr  = stringify(\@args);
                         my $value = $outs->[ hash("$seed$repr") % @$outs ];
                         $recorded{$repr} = $value;
-                        return Test2::Tools::FastCheck::Value::copy_containers(clone_if_needed($value));
+                        my $own = clone_if_needed($value);
+                        return Test2::Tools::FastCheck::Value::copy_containers($own);
                     },
                     clone     => sub { $producer->($producer) },
                     to_string => sub {
@@ -205,7 +206,7 @@ sub generate ($self, $mrng, $bias_factor) {
                 ++$num_seen;
                 push @seen_values, $value if $history;
 
-                return $value;
+                return Test2::Tools::FastCheck::Value::copy_containers($value);
             },
             clone     => sub { $producer->($producer) },
             to_string =>

@@ -29,7 +29,9 @@ sub set_to_string_method ($ref, $stringifier) {
 
 # A copy gets printed as the original
 sub keep_to_string_method ($from, $to) {
-    $stringifier_of{$to} = $stringifier_of{$from} if %stringifier_of && exists $stringifier_of{$from};
+    return unless %stringifier_of && exists $stringifier_of{$from};
+
+    $stringifier_of{$to} = $stringifier_of{$from};
     return;
 }
 

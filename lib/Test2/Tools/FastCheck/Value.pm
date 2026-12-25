@@ -38,17 +38,21 @@ sub clone_if_needed ($v) { ref $v && has_clone_method($v) ? clone_value($v) : $v
 # Not in fast-check. A user's function receives copies of the arrays and hashes: modifying them must
 # not modify the values the shrinker starts from, else it may never end.
 
-# The ones given by the user, to fc->constant, keep their identity
+# The ones given by the user, to fc->constant, keep their identity, as what they contain: it has to
+# stay shared whatever the path leading to it
 fieldhash my %kept;
 
 sub keep_identity ($ref) {
     my $type = ref $ref;
-    $kept{$ref} = !!1 if $type eq 'ARRAY' || $type eq 'HASH';
+    return if $type ne 'ARRAY' && $type ne 'HASH' or exists $kept{$ref};
+
+    $kept{$ref} = !!1;
+    keep_identity($_) for $type eq 'ARRAY' ? @$ref : @$ref{ sort keys %$ref };
     return;
 }
 
-# Objects and tied containers are not copied. $copies keeps what is shared, or cyclic, the same way in
-# the copy. $weak collects the weak references.
+# Objects and tied containers are not copied. $copies keeps what is shared, or cyclic, the same way
+# in the copy. $weak collects the weak references.
 sub _copy ($value, $copies, $weak) {
     my $type = ref $value;
 
@@ -80,7 +84,11 @@ sub _copy ($value, $copies, $weak) {
         }
     }
 
-    $cloner_of{$copy} = $cloner_of{$value} if %cloner_of && exists $cloner_of{$value};
+    if (%cloner_of && exists $cloner_of{$value}) {
+        # The original rebuilds the value from the items it has been made of
+        my $cloner = $cloner_of{$value};
+        $cloner_of{$copy} = sub { copy_containers($cloner->()) };
+    }
     Test2::Tools::FastCheck::Stringify::keep_to_string_method($value, $copy);
     return $copy;
 }
