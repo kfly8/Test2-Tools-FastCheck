@@ -62,6 +62,8 @@ Execution:
   checked before and after each run.
 - `model_run` refuses asynchronous commands, instead of ignoring what they return.
 - Reports contain the error by default (`no_error_in_report` removes it), print Perl code and have no colors.
+- `fc->pre` takes a list, since a match given as a condition is evaluated in list context: an empty list is false, several
+  values are true.
 - `fc->check` is an addition: it returns the run details without dying.
 - `property`, which has no equivalent in fast-check, reads `FAST_CHECK_NUM_RUNS`. The functions of `fc` ignore it.
 

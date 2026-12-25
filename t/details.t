@@ -171,6 +171,7 @@ subtest pre => sub {
 
     ok lives { fc->pre('2026-12' =~ /-/) }, 'match';
     ok lives { fc->pre('2026-12' =~ /(\d+)-(\d+)/) }, 'match with captures';
+    ok lives { fc->pre(scalar('0' =~ /(\d)/)) }, 'match with a false capture, in scalar context';
     isa_ok dies { fc->pre('2026' =~ /-/) }, ref $failure;
     isa_ok dies { fc->pre('2026' =~ /(\d+)-(\d+)/) }, ref $failure;
 

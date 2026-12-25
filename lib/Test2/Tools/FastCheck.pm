@@ -289,6 +289,11 @@ Drops the current run if the condition is false: it is neither a success nor a f
         is int($x / $y) * $y + fmod($x, $y), $x;
     };
 
+The condition may be a match: C<< fc->pre($text =~ /\d/) >>. If it has a capture group, use C<scalar>,
+otherwise the run is also dropped when what has been captured is false, such as C<0>:
+
+    fc->pre(scalar($text =~ /(\d+)/));
+
 Prefer arbitraries that directly produce acceptable values when most of them would be dropped.
 
 =head1 ARBITRARIES
