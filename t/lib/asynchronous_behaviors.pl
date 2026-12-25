@@ -75,7 +75,7 @@ sub deposits ($is_fixed) {
 sub {
     subtest 'race condition' => sub {
         my $events = intercept {
-            property 'deposits' => deposits(0), seed => 42, num_runs => 100
+            property 'deposits' => deposits(0), seed => 42
         };
 
         my ($failure) = map { $_->facet_data } @$events;
