@@ -1,6 +1,7 @@
 Revision history for Perl extension Test2-Tools-FastCheck
 
 {{$NEXT}}
+    - Document what happens when a property modifies the values it receives
 
 v0.0.3 2026-12-25T15:00:57Z
     - Document what a property must not do with its values, how constant_from shrinks, examples and

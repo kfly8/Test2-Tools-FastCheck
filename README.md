@@ -59,8 +59,10 @@ any tool based on Test2, [Test::More](https://metacpan.org/pod/Test%3A%3AMore) i
 `$code` may be an `async sub`, see ["ASYNCHRONOUS CODE"](#asynchronous-code). Otherwise, what it returns is ignored. On the other hand, at least one assertion must have been
 executed by the runs. See ["PARAMETERS"](#parameters) for `%parameters`. Returns true if the property holds.
 
-`$code` must not modify the arrays, hashes and objects it receives: shrinking starts from them, and may never end. Work
-on a copy, such as `my @copy = @$numbers`.
+`$code` must not modify the arrays, hashes and objects it receives: shrinking starts from them, so the counterexample can
+be wrong, and the search may never end. Work on a copy, such as `my @copy = @$numbers`. The same goes for the functions
+given to `map`, `chain` and `filter`. fast-check works the same way, see
+[dubzzz/fast-check#3237](https://github.com/dubzzz/fast-check/issues/3237).
 
 ## fc
 

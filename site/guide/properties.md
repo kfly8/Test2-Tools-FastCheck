@@ -69,8 +69,38 @@ done_testing;
 
 ## Leave the values as they are
 
-A property must not modify the arrays, hashes and objects it receives: [shrinking](/guide/failures#shrinking) starts
-from them, and may never end. Work on a copy, such as `my @copy = @$numbers`.
+A property must not modify the arrays, hashes and objects it receives. [Shrinking](/guide/failures#shrinking) starts from
+them, so the counterexample can be wrong, and the search may never end:
+
+| In the property | What happens when it fails |
+| --- | --- |
+| `@$numbers = sort { $a <=> $b } @$numbers` | The report shows the sorted array, not the one that failed |
+| `shift @$numbers` until nothing is left | The report shows `[]` |
+| `push @$numbers, 99` | Arrays get longer instead of shorter: shrinking may never end |
+
+Work on a copy. When the code you test modifies its arguments, give it the copy:
+
+```perl run
+use v5.36;
+use Test2::V0;
+use Test2::Tools::FastCheck;
+
+sub sort_in_place ($numbers) { @$numbers = sort { $a <=> $b } @$numbers }
+
+property 'sorting keeps the length' => [ fc->array(fc->integer) ], sub ($numbers) {
+    my @sorted = @$numbers;
+    sort_in_place(\@sorted);
+    is scalar @sorted, scalar @$numbers;
+};
+
+done_testing;
+```
+
+This copies one level. For nested values, use `dclone` from `Storable`. The functions given to `map`, `chain` and `filter`
+must not modify what they receive either.
+
+fast-check works the same way. Copying every value would slow down all the properties, as its author explains in
+[dubzzz/fast-check#3237](https://github.com/dubzzz/fast-check/issues/3237).
 
 ## Without Test2
 

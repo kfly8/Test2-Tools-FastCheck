@@ -207,8 +207,10 @@ any tool based on Test2, L<Test::More> included.
 C<$code> may be an C<async sub>, see L</ASYNCHRONOUS CODE>. Otherwise, what it returns is ignored. On the other hand, at least one assertion must have been
 executed by the runs. See L</PARAMETERS> for C<%parameters>. Returns true if the property holds.
 
-C<$code> must not modify the arrays, hashes and objects it receives: shrinking starts from them, and may never end. Work
-on a copy, such as C<my @copy = @$numbers>.
+C<$code> must not modify the arrays, hashes and objects it receives: shrinking starts from them, so the counterexample can
+be wrong, and the search may never end. Work on a copy, such as C<my @copy = @$numbers>. The same goes for the functions
+given to C<map>, C<chain> and C<filter>. fast-check works the same way, see
+L<dubzzz/fast-check#3237|https://github.com/dubzzz/fast-check/issues/3237>.
 
 =head2 fc
 
