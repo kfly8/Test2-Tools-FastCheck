@@ -65,7 +65,12 @@ property 'reverse twice' => [ fc->string ], sub ($text) {
 done_testing;
 ```
 
-`examples` is a list of lists: each of them has one value per arbitrary.
+`examples` is a list of lists: each of them has one value per arbitrary. They count among the `num_runs` runs.
+
+## Leave the values as they are
+
+A property must not modify the arrays, hashes and objects it receives: [shrinking](/guide/failures#shrinking) starts
+from them, and may never end. Work on a copy, such as `my @copy = @$numbers`.
 
 ## Without Test2
 

@@ -34,6 +34,8 @@ fc->array(fc->nat(9), min_length => 1)->chain(sub ($numbers) {
 fc->constant_from('red', 'green', 'blue')
 ```
 
+It shrinks to its first value, so put the simplest one first.
+
 ```perl samples
 fc->oneof(fc->nat, fc->string)
 ```
@@ -63,6 +65,29 @@ fc->letrec(sub ($tie) {
 ```
 
 `depth_size` and `max_depth` prevent them from growing for ever.
+
+`fc->memo` limits the depth with a number. Called from itself without argument, it builds the level below:
+
+```perl run
+use v5.36;
+use Test2::V0;
+use Test2::Tools::FastCheck;
+use List::Util qw(max);
+
+my $nested;
+$nested = fc->memo(sub ($n) {
+    my $leaf = fc->nat(9);
+    return $n <= 1 ? $leaf : fc->oneof($leaf, fc->tuple($nested->(), $nested->()));
+});
+
+sub depth ($value) { ref $value ? 1 + max(map { depth($_) } @$value) : 0 }
+
+property 'two arrays in each other at most' => [ $nested->(3) ], sub ($value) {
+    ok depth($value) <= 2;
+};
+
+done_testing;
+```
 
 ## Values linked together
 
