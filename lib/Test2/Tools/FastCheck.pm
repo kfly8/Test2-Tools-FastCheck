@@ -207,9 +207,8 @@ any tool based on Test2, L<Test::More> included.
 C<$code> may be an C<async sub>, see L</ASYNCHRONOUS CODE>. Otherwise, what it returns is ignored. On the other hand, at least one assertion must have been
 executed by the runs. See L</PARAMETERS> for C<%parameters>. Returns true if the property holds.
 
-C<$code> may modify the arrays and hashes it receives: each run gets its own copies, as do the functions of C<map>,
-C<chain> and C<filter>. Objects are not copied, nor what is given to C<fc-E<gt>constant>: see
-L</MODIFYING THE VALUES>.
+C<$code> must not modify the arrays, hashes and objects it receives: shrinking starts from them, and may never end. Work
+on a copy, such as C<my @copy = @$numbers>.
 
 =head2 fc
 
@@ -738,16 +737,6 @@ Have a look at what an arbitrary produces.
 
 Perl code giving the value back, in ASCII. Define a method C<FC_TO_STRING> to choose how your objects are printed. Define
 C<FC_CLONE> if they are stateful, so that each run gets a fresh copy.
-
-=head1 MODIFYING THE VALUES
-
-Shrinking starts from the values generated: modifying them would make it wrong, or endless. So the arrays and hashes
-are copied before reaching the property, C<fc-E<gt>gen>, the functions of C<fc-E<gt>func> and C<fc-E<gt>iterator>, and
-your functions given to C<map>, C<chain>, C<chain_until> and C<filter>.
-
-Are not copied: objects, tied arrays and hashes, and what you give to C<fc-E<gt>constant>, C<fc-E<gt>constant_from> or
-as C<nil> to C<fc-E<gt>option>, which stay the same references. Do not modify those, nor what other functions receive,
-such as the C<selector> of C<fc-E<gt>unique_array>.
 
 =head1 WRITING AN ARBITRARY
 

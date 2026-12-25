@@ -1,8 +1,6 @@
 Revision history for Perl extension Test2-Tools-FastCheck
 
 {{$NEXT}}
-    - A property may modify the arrays and hashes it receives: it gets copies, as do the functions of map, chain and
-      filter. Before, the shrinking could never end.
 
 v0.0.3 2026-12-25T15:00:57Z
     - Document what a property must not do with its values, how constant_from shrinks, examples and
