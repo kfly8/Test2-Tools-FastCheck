@@ -72,8 +72,8 @@ looking for new failures. Keep the counterexample for the next times instead: `e
 
 ## Values computed by the property
 
-The report shows the generated values, not what the property computed from them. Name the assertions to tell which one
-failed: `is $total, $expected, "total of $currency"`.
+The counterexample holds the generated values, not what the property computed from them. An assertion such as `is` shows
+the two values it compared. Name the assertions to tell which one failed: `is $total, $expected, "total of $currency"`.
 
 ## Print your objects
 
