@@ -169,6 +169,11 @@ subtest pre => sub {
     my $failure = dies { fc->pre(0) };
     ok $failure, 'rejected';
 
+    ok lives { fc->pre('2026-12' =~ /-/) }, 'match';
+    ok lives { fc->pre('2026-12' =~ /(\d+)-(\d+)/) }, 'match with captures';
+    isa_ok dies { fc->pre('2026' =~ /-/) }, ref $failure;
+    isa_ok dies { fc->pre('2026' =~ /(\d+)-(\d+)/) }, ref $failure;
+
     my $details = fc->check(
         fc->property(
             fc->nat,
