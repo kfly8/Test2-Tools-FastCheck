@@ -222,8 +222,11 @@ Pass these parameters to C<property> to directly start from the counterexample:
     property 'sorts numbers' => [ fc->array(fc->nat) ], sub ($numbers) { ... },
         seed => 258, path => "0:1:2:6", end_on_failure => 1;
 
-With C<seed> only, all the runs are played again. Once the bug is fixed, consider keeping the
-counterexample with C<< examples => [ [ [ 2, 10 ] ] ] >>.
+With C<seed> only, all the runs are played again.
+
+Once the bug is fixed, remove these parameters: with them, the property tries the same values at each
+execution, and stops looking for new failures. Consider keeping the counterexample instead, with
+C<< examples => [ [ [ 2, 10 ] ] ] >>.
 
 =head1 PARAMETERS
 
@@ -235,7 +238,8 @@ Number of successful runs required, 100 by default.
 
 =item seed
 
-Integer from which everything is derived. A new one is picked for each property by default.
+Integer from which everything is derived. A new one is picked for each property by default, so that
+each execution tries other values. Only set it to replay a failure.
 
 =item path
 

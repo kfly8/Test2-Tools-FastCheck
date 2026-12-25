@@ -67,7 +67,8 @@ done_testing;
 
 With `seed` only, all the runs are played again.
 
-Once fixed, keep the counterexample for the next times: `examples => [ [ [] ] ]`.
+Once fixed, remove `seed`, `path` and `end_on_failure`: with them, the property tries the same values at each execution, and stops
+looking for new failures. Keep the counterexample for the next times instead: `examples => [ [ [] ] ]`.
 
 ## Print your objects
 
