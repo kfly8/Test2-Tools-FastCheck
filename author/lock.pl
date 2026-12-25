@@ -1,7 +1,6 @@
 use v5.36;
 
 # Locks what a cpanfile installs, dependencies included. Requires Carton. Usage:
-#   perl author/lock.pl author/release
 #   perl author/lock.pl site
 #
 # Writes 02packages.details.txt next to the cpanfile: the same format as the index of CPAN, reduced to
