@@ -12,6 +12,9 @@ use Test2::Tools::FastCheck::Awaitable qw(wait_for);
 
 our @EXPORT = qw(load_or_skip run_async_suite);
 
+# With fewer runs than by default, some of the expected failures may not be found
+delete $ENV{FAST_CHECK_NUM_RUNS};
+
 # These modules are not required to install the distribution. The CI sets ASYNC_TESTS=required.
 sub load_or_skip (@modules) {
     for my $module (@modules) {

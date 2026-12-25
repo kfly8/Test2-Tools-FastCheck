@@ -65,7 +65,11 @@ sub _property ($ctx, $name, $arbs, $code, @params) {
         }
     );
 
-    my $details = Test2::Tools::FastCheck::Runner::check($property, @params);
+    my $params = Test2::Tools::FastCheck::Util::parse_options('property',
+        [Test2::Tools::FastCheck::Runner::PARAMETERS], \@params);
+
+    $params->{num_runs} //= _num_runs_from_env();
+    my $details = Test2::Tools::FastCheck::Runner::check($property, $params);
 
     if ($details->{failed}) {
         $ctx->fail($name, default_report_message($details));
@@ -83,6 +87,19 @@ sub _property ($ctx, $name, $arbs, $code, @params) {
 
     $ctx->pass($name);
     return 1;
+}
+
+# Undefined to use the global configuration
+sub _num_runs_from_env () {
+    my $num_runs = $ENV{FAST_CHECK_NUM_RUNS} // '';
+    return undef if $num_runs eq '';
+
+    Test2::Tools::FastCheck::Util::fail(
+        "FAST_CHECK_NUM_RUNS expects a positive integer, got '$num_runs'"
+    )
+        unless $num_runs =~ /\A[1-9][0-9]*\z/;
+
+    return $num_runs + 0;
 }
 
 # What went wrong during a run, given the facets of its events
@@ -253,6 +270,13 @@ Code reference building a random generator from a seed. Defaults to xorshift128+
 C<< fc->configure_global(%parameters) >> changes the defaults for the whole process. It also accepts
 C<base_size> (see L</Size>) and C<default_size_to_max_when_max_specified>.
 See also C<< fc->read_configure_global >> and C<< fc->reset_configure_global >>.
+
+The environment variable C<FAST_CHECK_NUM_RUNS> changes the number of runs without editing the tests:
+
+    FAST_CHECK_NUM_RUNS=10000 prove -l t
+
+It takes precedence over C<configure_global>, but not over the C<num_runs> of a property.
+Only C<property> reads it, not C<< fc->assert >> and the like.
 
 =head1 PRECONDITIONS
 

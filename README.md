@@ -123,6 +123,15 @@ counterexample with `examples => [ [ [ 2, 10 ] ] ]`.
 `base_size` (see ["Size"](#size)) and `default_size_to_max_when_max_specified`.
 See also `fc->read_configure_global` and `fc->reset_configure_global`.
 
+The environment variable `FAST_CHECK_NUM_RUNS` changes the number of runs without editing the tests:
+
+```
+FAST_CHECK_NUM_RUNS=10000 prove -l t
+```
+
+It takes precedence over `configure_global`, but not over the `num_runs` of a property.
+Only `property` reads it, not `fc->assert` and the like.
+
 # PRECONDITIONS
 
 ## fc->pre($condition)

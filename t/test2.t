@@ -2,6 +2,9 @@ use v5.36;
 use Test2::V0;
 use Test2::Tools::FastCheck;
 
+# With fewer runs than by default, some of the expected failures may not be found
+delete $ENV{FAST_CHECK_NUM_RUNS};
+
 sub outcome ($code) {
     my $events = intercept(\&$code);
     is scalar @$events, 1, 'exactly one event' or diag explain($events);
@@ -162,6 +165,33 @@ subtest parameters => sub {
     like dies {
         property 'x' => fc->nat, sub ($n) { ok 1 }
     }, qr/^property expects an array reference of arbitraries at \Q$0\E line/, 'arbitraries';
+};
+
+subtest 'number of runs from the environment' => sub {
+    my $count = sub (@params) {
+        my $num_runs = 0;
+        outcome(sub { property 'x' => [ fc->nat ], sub ($n) { ok ++$num_runs }, @params });
+        return $num_runs;
+    };
+
+    local $ENV{FAST_CHECK_NUM_RUNS} = 7;
+    is $count->(), 7, 'default';
+    is $count->(num_runs => 3), 3, 'the property has the last word';
+    is $count->({ num_runs => 3 }), 3, 'hash reference';
+    is $count->(num_runs => undef), 7, 'undefined parameter';
+
+    fc->configure_global(num_runs => 5);
+    is $count->(), 7, 'precedence over the global configuration';
+    $ENV{FAST_CHECK_NUM_RUNS} = '';
+    is $count->(), 5, 'empty';
+    fc->reset_configure_global;
+
+    for my $invalid ('0', '-1', '1.5', 'many', "5\n") {
+        $ENV{FAST_CHECK_NUM_RUNS} = $invalid;
+        like dies { $count->() },
+             qr/^FAST_CHECK_NUM_RUNS expects a positive integer, got '\Q$invalid\E' at \Q$0\E line/,
+             fc->stringify($invalid);
+    }
 };
 
 property 'usable at the top level' => [ fc->string, fc->string ], sub ($x, $y) {

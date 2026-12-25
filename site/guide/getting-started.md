@@ -9,10 +9,10 @@ is the place to go:
 
 ## Install
 
-Perl 5.36 or later is required. The module is not on CPAN yet, install it from GitHub:
+Perl 5.36 or later is required.
 
 ```sh
-cpanm https://github.com/kfly8/Test2-Tools-FastCheck.git
+cpanm Test2::Tools::FastCheck
 ```
 
 ## Write a first property
