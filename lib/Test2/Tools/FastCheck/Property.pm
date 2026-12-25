@@ -18,6 +18,7 @@ use Test2::Tools::FastCheck::Awaitable qw(wait_if_needed);
 use Test2::Tools::FastCheck::Precondition qw(is_precondition_failure);
 use Test2::Tools::FastCheck::Stream;
 use Test2::Tools::FastCheck::Util qw(fail);
+use Test2::Tools::FastCheck::Value qw(copy_containers);
 
 our @EXPORT_OK = qw(property is_property run_id_to_frequency);
 
@@ -76,7 +77,10 @@ sub property (@args) {
     is_arbitrary($_) || fail('fc->property expects to receive only arbitraries') for @args;
     my @arbs = map { Test2::Tools::FastCheck::Arbitrary::AlwaysShrinkable->new($_) } @args;
 
-    return __PACKAGE__->new(tuple(@arbs), sub ($values) { scalar $predicate->(@$values) });
+    return __PACKAGE__->new(
+        tuple(@arbs),
+        sub ($values) { scalar $predicate->(@{ copy_containers($values) }) }
+    );
 }
 
 1;

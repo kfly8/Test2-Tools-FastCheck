@@ -28,15 +28,28 @@ sub can_shrink_without_context ($self, $value) { !!0 }
 
 sub shrink ($self, $value, $context) { Test2::Tools::FastCheck::Stream->nil }
 
+# Functions given from outside of FastCheck receive copies, see Value.pm. The ones of FastCheck do
+# not modify what they receive, and may rely on its identity.
+sub _on_copies ($function, $package) {
+    return $function if $package =~ /\ATest2::Tools::FastCheck(?:::|\z)/;
+
+    return sub ($value) {
+        scalar $function->(Test2::Tools::FastCheck::Value::copy_containers($value));
+    };
+}
+
 sub filter ($self, $refinement) {
+    $refinement = _on_copies($refinement, scalar caller);
     return Test2::Tools::FastCheck::Arbitrary::Filter->new($self, $refinement);
 }
 
 sub map ($self, $mapper, $unmapper = undef) {
+    $mapper = _on_copies($mapper, scalar caller);
     return Test2::Tools::FastCheck::Arbitrary::Map->new($self, $mapper, $unmapper);
 }
 
 sub chain ($self, $chainer) {
+    $chainer = _on_copies($chainer, scalar caller);
     return Test2::Tools::FastCheck::Arbitrary::Chain->new($self, $chainer);
 }
 

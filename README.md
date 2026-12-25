@@ -59,8 +59,8 @@ any tool based on Test2, [Test::More](https://metacpan.org/pod/Test%3A%3AMore) i
 `$code` may be an `async sub`, see ["ASYNCHRONOUS CODE"](#asynchronous-code). Otherwise, what it returns is ignored. On the other hand, at least one assertion must have been
 executed by the runs. See ["PARAMETERS"](#parameters) for `%parameters`. Returns true if the property holds.
 
-`$code` must not modify the arrays, hashes and objects it receives: shrinking starts from them, and may never end. Work
-on a copy, such as `my @copy = @$numbers`.
+`$code` may modify the arrays and hashes it receives: each run gets its own copies, as do the functions of `map`,
+`chain` and `filter`. Objects are not copied, nor what is given to `fc->constant`: see [VALUES](#values).
 
 ## fc
 
@@ -608,6 +608,9 @@ fc->log_statistics(fc->statistics(fc->nat, sub ($n) { $n < 100 ? 'small' : 'larg
 
 Perl code giving the value back, in ASCII. Define a method `FC_TO_STRING` to choose how your objects are printed. Define
 `FC_CLONE` if they are stateful, so that each run gets a fresh copy.
+
+The arrays and hashes are copied before reaching your functions, as shrinking starts from the originals. Those you give
+to `fc->constant` or `fc->constant_from` are yours, and stay the same references: do not modify them.
 
 # WRITING AN ARBITRARY
 

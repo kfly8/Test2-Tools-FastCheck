@@ -289,7 +289,7 @@ sub _build_value ($self, $mrng, $bias_factor, $pre_built_values) {
             if ($pre_built && $pre_built->{arb} == $arb) {
                 push @history, {%$pre_built};
                 $local_mrng = $pre_built->{mrng}->clone;
-                return $pre_built->{get_value}->();
+                return Test2::Tools::FastCheck::Value::copy_containers($pre_built->{get_value}->());
             }
 
             my $g = $arb->generate($local_mrng, $bias_factor);
@@ -301,7 +301,7 @@ sub _build_value ($self, $mrng, $bias_factor, $pre_built_values) {
                 mrng    => $local_mrng->clone
             };
 
-            return $g->value;
+            return Test2::Tools::FastCheck::Value::copy_containers($g->value);
         },
         values => sub {
             map { $_->{value} } @history;

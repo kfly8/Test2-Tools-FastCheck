@@ -207,8 +207,8 @@ any tool based on Test2, L<Test::More> included.
 C<$code> may be an C<async sub>, see L</ASYNCHRONOUS CODE>. Otherwise, what it returns is ignored. On the other hand, at least one assertion must have been
 executed by the runs. See L</PARAMETERS> for C<%parameters>. Returns true if the property holds.
 
-C<$code> must not modify the arrays, hashes and objects it receives: shrinking starts from them, and may never end. Work
-on a copy, such as C<my @copy = @$numbers>.
+C<$code> may modify the arrays and hashes it receives: each run gets its own copies, as do the functions of C<map>,
+C<chain> and C<filter>. Objects are not copied, nor what is given to C<fc-E<gt>constant>: see L</VALUES>.
 
 =head2 fc
 
@@ -737,6 +737,9 @@ Have a look at what an arbitrary produces.
 
 Perl code giving the value back, in ASCII. Define a method C<FC_TO_STRING> to choose how your objects are printed. Define
 C<FC_CLONE> if they are stateful, so that each run gets a fresh copy.
+
+The arrays and hashes are copied before reaching your functions, as shrinking starts from the originals. Those you give
+to C<fc-E<gt>constant> or C<fc-E<gt>constant_from> are yours, and stay the same references: do not modify them.
 
 =head1 WRITING AN ARBITRARY
 

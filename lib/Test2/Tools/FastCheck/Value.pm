@@ -6,9 +6,11 @@ use v5.36;
 
 use Exporter 'import';
 use Hash::Util::FieldHash qw(fieldhash);
-use Scalar::Util qw(blessed);
+use Scalar::Util qw(blessed refaddr);
+use Test2::Tools::FastCheck::Stringify ();
 
-our @EXPORT_OK = qw(has_clone_method clone_if_needed clone_value set_clone_method);
+our @EXPORT_OK =
+    qw(has_clone_method clone_if_needed clone_value set_clone_method copy_containers keep_identity);
 
 # A stateful value can tell how to get a fresh copy of itself:
 # - objects implement a method called FC_CLONE,
@@ -32,6 +34,44 @@ sub clone_value ($v) {
 }
 
 sub clone_if_needed ($v) { ref $v && has_clone_method($v) ? clone_value($v) : $v }
+
+# Not in fast-check. A user's function receives copies of the arrays and hashes: modifying them must
+# not modify the values the shrinker starts from, else it may never end.
+
+# The ones given by the user, to fc->constant, keep their identity
+fieldhash my %kept;
+
+sub keep_identity ($ref) {
+    my $type = ref $ref;
+    $kept{$ref} = !!1 if $type eq 'ARRAY' || $type eq 'HASH';
+    return;
+}
+
+# Objects are not copied. $copies keeps what is shared, or cyclic, the same way in the copy.
+sub copy_containers ($value, $copies = {}) {
+    my $type = ref $value;
+
+    return $value if $type ne 'ARRAY' && $type ne 'HASH';
+    return $value if %kept && exists $kept{$value};
+    return $value if $type eq 'ARRAY' ? tied @$value : tied %$value;
+    return $copies->{ refaddr $value } if exists $copies->{ refaddr $value };
+
+    my $copy = $copies->{ refaddr $value } = $type eq 'ARRAY' ? [] : {};
+
+    if ($type eq 'ARRAY') {
+        $#$copy = $#$value;
+
+        # Keeping the holes of sparse arrays
+        for my $index (grep { exists $value->[$_] } 0 .. $#$value) {
+            $copy->[$index] = copy_containers($value->[$index], $copies);
+        }
+    } else {
+        $copy->{$_} = copy_containers($value->{$_}, $copies) for sort keys %$value;
+    }
+
+    Test2::Tools::FastCheck::Stringify::keep_to_string_method($value, $copy);
+    return $copy;
+}
 
 sub new ($class, $value, $context = undef, $custom_get_value = undef) {
     return bless {
