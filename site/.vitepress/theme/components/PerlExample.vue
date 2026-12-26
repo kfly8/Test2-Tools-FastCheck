@@ -1,4 +1,5 @@
 <script setup>
+import { useTranslation } from '../i18n.js';
 import { computed, ref } from 'vue';
 import { withBase } from 'vitepress';
 import { runPerl } from '../perl/client.js';
@@ -6,6 +7,8 @@ import CodeEditor from './CodeEditor.vue';
 import RunToolbar from './RunToolbar.vue';
 import { encodeCode } from './share.js';
 import { useExecution } from './useExecution.js';
+
+const t = useTranslation();
 
 const props = defineProps({
   action: { type: String, required: true }, // run or samples
@@ -23,17 +26,17 @@ const run = () => start((options) =>
     : runPerl('script', code.value, options));
 
 async function openInPlayground() {
-  location.href = `${withBase('/playground')}#code=${await encodeCode(code.value)}`;
+  location.href = `${withBase(t('/playground', '/ja/playground'))}#code=${await encodeCode(code.value)}`;
 }
 </script>
 
 <template>
   <div class="perl-example">
     <div v-if="!isReady" class="perl-example-static"><slot /></div>
-    <CodeEditor v-show="isReady" v-model="code" label="Perl code" @ready="isReady = true" @run="run" />
-    <RunToolbar :state="state" :label="isSamples ? 'Generate values' : 'Run'" @run="run" @stop="stop">
-      <button v-if="code !== original" type="button" class="run-button is-secondary" @click="code = original">Reset</button>
-      <button v-if="!isSamples" type="button" class="perl-example-link" @click="openInPlayground">Open in the playground</button>
+    <CodeEditor v-show="isReady" v-model="code" :label="t('Perl code', 'Perl コード')" @ready="isReady = true" @run="run" />
+    <RunToolbar :state="state" :label="isSamples ? t('Generate values', '値を生成') : t('Run', '実行')" @run="run" @stop="stop">
+      <button v-if="code !== original" type="button" class="run-button is-secondary" @click="code = original">{{ t('Reset', '元に戻す') }}</button>
+      <button v-if="!isSamples" type="button" class="perl-example-link" @click="openInPlayground">{{ t('Open in the playground', 'プレイグラウンドで開く') }}</button>
     </RunToolbar>
     <pre v-if="state.output" class="run-output" tabindex="0">{{ state.output }}</pre>
   </div>

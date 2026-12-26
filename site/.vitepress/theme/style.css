@@ -153,3 +153,5 @@
   margin: 0 auto;
   padding: 32px 24px 64px;
 }
+
+:root:lang(ja) { --vp-code-copy-copied-text-content: 'コピーしました'; }

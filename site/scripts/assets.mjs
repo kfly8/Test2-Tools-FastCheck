@@ -70,15 +70,25 @@ const reference = fs.readFileSync(path.join(site, '../README.md'), 'utf8')
     return isCode ? line : line.replace(/^#/, '##').replace(/\\\\@/g, '\\@');
   })
   .join('\n');
-fs.writeFileSync(path.join(site, 'reference.md'), `---
+const frontmatter = `---
 editLink: false
 lastUpdated: false
 outline: [2, 3]
----
+---`;
+
+fs.writeFileSync(path.join(site, 'reference.md'), `${frontmatter}
 
 # Reference
 
 This is the documentation of the module, also available with \`perldoc Test2::Tools::FastCheck\`.
+
+${reference}`);
+
+fs.writeFileSync(path.join(site, 'ja/reference.md'), `${frontmatter}
+
+# リファレンス {#reference}
+
+このモジュールのリファレンスです。本文は英語です。\`perldoc Test2::Tools::FastCheck\` でも読めます。
 
 ${reference}`);
 

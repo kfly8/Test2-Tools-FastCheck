@@ -1,4 +1,5 @@
 // Executes the code of all the pages, the same way as a browser does. Usage: node scripts/check.mjs [filter]
+import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { registerHooks } from 'node:module';
 import path from 'node:path';
@@ -11,7 +12,6 @@ import { runComparison, runSamples, runScript } from '../.vitepress/theme/perl/r
 import { loadRuntime, site } from './perl.mjs';
 
 const filter = process.argv[2] ?? '';
-const runtime = await loadRuntime();
 const read = (file) => fs.readFileSync(path.join(site, file), 'utf8');
 let numChecks = 0;
 let numFailures = 0;
@@ -44,9 +44,33 @@ async function checkSamples(code) {
   return died || output === '' ? output : undefined;
 }
 
-const pages = fs.readdirSync(site, { recursive: true }).filter((file) => /^(?!node_modules|public).*\.md$/.test(file));
-for (const page of pages.sort()) {
-  for (const token of new MarkdownIt({ html: true }).parse(read(page), {})) {
+const markdown = new MarkdownIt({ html: true });
+const pages = fs.globSync('**/*.md', { cwd: site, exclude: ['node_modules/**', 'public/**'] });
+const english = pages.filter((page) => !page.startsWith('ja/')).sort();
+const japanese = pages.filter((page) => page.startsWith('ja/')).sort();
+assert.deepEqual(japanese, english.map((page) => `ja/${page}`), 'Japanese pages must match the English pages');
+
+function parsePage(file) {
+  const source = read(file);
+  const lines = source.split('\n');
+  const tokens = markdown.parse(source, {});
+  const blocks = tokens
+    .filter(({ type }) => type === 'fence' || type === 'code_block')
+    .map(({ map: [start, end] }) => lines.slice(start, end).join('\n'));
+  const steps = [...source.matchAll(/<ShrinkingSteps\s+:steps="([^"]*)"/g)].map((match) => match[1]);
+  const examples = [...source.matchAll(/<PlaygroundExample\s+file="([^"]*)"/g)].map((match) => match[1]);
+  return { tokens, blocks, steps, examples };
+}
+
+const runtime = await loadRuntime();
+for (const page of english) {
+  const { tokens, blocks, steps, examples } = parsePage(page);
+  const translation = parsePage(`ja/${page}`);
+  assert.deepEqual(translation.blocks, blocks, `ja/${page}: code blocks differ`);
+  assert.deepEqual(translation.examples, examples, `ja/${page}: playground examples differ`);
+  assert.deepEqual(translation.steps, steps, `ja/${page}: shrinking steps differ`);
+
+  for (const token of tokens) {
     const runnable = token.type === 'fence' && parseInfo(token.info);
     if (!runnable) continue;
     const isSamples = runnable.action === 'samples';

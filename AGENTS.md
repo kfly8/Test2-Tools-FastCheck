@@ -98,6 +98,9 @@ v0.0.1 has been built by `kfly8/Test2-Tools-FastCheck/.github/workflows/release-
 
 ## Site
 
+As an exception to the English-only rule, `site/ja/` contains the Japanese translation.
+When changing an English page, update its Japanese counterpart too.
+
 `site/` is the documentation, published by `.github/workflows/site.yml` on <https://fastcheck.kobaken.co/>: GitHub Pages
 serves it, the domain is in the settings of the repository, and Cloudflare has a `CNAME` to `kfly8.github.io` without
 its proxy, as GitHub could not renew the certificate through it.

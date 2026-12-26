@@ -7,11 +7,17 @@ import assets from './assets.json';
 export const download = reactive({ isActive: false, ratio: 0 });
 export const downloadSize = assets.interpreter.size + assets.modules.size;
 
+function clientError(message, japanese) {
+  return Object.assign(new Error(message), { japanese });
+}
+
 let received = 0;
 
 async function fetchAsset({ file }) {
   const response = await fetch(withBase(`/perl/${file}`));
-  if (!response.ok) throw new Error(`Cannot download ${file}: ${response.status}`);
+  if (!response.ok) {
+    throw clientError(`Cannot download ${file}: ${response.status}`, `${file} をダウンロードできません（${response.status}）`);
+  }
   const counter = new TransformStream({
     transform(chunk, controller) {
       received += chunk.length;
@@ -74,7 +80,7 @@ function createRunner(createWorker) {
       };
       worker.onerror = (event) => {
         worker = undefined;
-        finish(reject, new Error(event.message || 'The worker crashed'));
+        finish(reject, event.message ? new Error(event.message) : clientError('The worker crashed', 'ワーカーが異常終了しました'));
       };
       worker.postMessage(message);
     });
