@@ -8,7 +8,7 @@ markdownStyles: false
 <section class="landing-section">
 <div class="landing-text">
 
-# Perl のプロパティベーステスト {#property-based-testing-for-perl}
+# Perl の<wbr>プロパティ<wbr>ベーステスト {#property-based-testing-for-perl}
 
 どんな入力でも成り立つはずの性質をテストに書きます。Test2::Tools::FastCheck はその性質が成り立たない入力を探し、できる限り小さくします。
 

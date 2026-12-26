@@ -98,12 +98,12 @@ v0.0.1 has been built by `kfly8/Test2-Tools-FastCheck/.github/workflows/release-
 
 ## Site
 
-As an exception to the English-only rule, `site/ja/` contains the Japanese translation.
-When changing an English page, update its Japanese counterpart too.
-
 `site/` is the documentation, published by `.github/workflows/site.yml` on <https://fastcheck.kobaken.co/>: GitHub Pages
 serves it, the domain is in the settings of the repository, and Cloudflare has a `CNAME` to `kfly8.github.io` without
 its proxy, as GitHub could not renew the certificate through it.
+
+`site/ja/` is the Japanese translation, an exception to the rule about English. When changing an English page, change
+its translation too: `npm run check` fails when their code differs, but cannot tell anything about the text.
 
 Perl runs there thanks to zeroperl, a build of Perl 5.42 for WebAssembly: `npm run assets` gathers the modules it needs,
 and has to be executed again when `lib/` or `site/perl/` change.

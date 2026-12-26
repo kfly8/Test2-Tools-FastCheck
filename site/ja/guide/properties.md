@@ -67,7 +67,37 @@ done_testing;
 
 ## 受け取った値を変更しない {#leave-the-values-as-they-are}
 
-プロパティの中で、受け取った配列、ハッシュ、オブジェクトを変更しないでください。それらを起点に [shrink](/ja/guide/failures#shrinking) するため、変更すると処理が終わらなくなることがあります。`my @copy = @$numbers` のようにコピーを作って操作してください。
+プロパティの中で、受け取った配列、ハッシュ、オブジェクトを変更しないでください。これらの値を起点に [shrink](/ja/guide/failures#shrinking) するため、変更すると誤った反例が表示されたり、反例の探索が終わらなくなったりすることがあります。
+
+| プロパティの中での操作 | 失敗したときに起きること |
+| --- | --- |
+| `@$numbers = sort { $a <=> $b } @$numbers` | レポートには失敗時の配列ではなく、ソート後の配列が表示されます |
+| 配列が空になるまで `shift @$numbers` を繰り返す | レポートには `[]` が表示されます |
+| `push @$numbers, 99` | 配列が短くなるどころか長くなるため、shrink が終わらなくなることがあります |
+
+値を変更するときは、コピーを作って操作してください。テスト対象のコードが引数を変更する場合は、コピーを渡します。
+
+```perl run
+use v5.36;
+use Test2::V0;
+use Test2::Tools::FastCheck;
+
+sub sort_in_place ($numbers) { @$numbers = sort { $a <=> $b } @$numbers }
+
+property 'sorting keeps the length' => [ fc->array(fc->integer) ], sub ($numbers) {
+    my @sorted = @$numbers;
+    sort_in_place(\@sorted);
+    is scalar @sorted, scalar @$numbers;
+};
+
+done_testing;
+```
+
+この方法でコピーされるのは 1 階層だけです。値が入れ子になっている場合は、`Storable` の `dclone` を使ってください。
+
+`map`、`chain`、`chain_until`、`filter` に渡した関数が受け取る値も同様です。`fc->gen` から得た値、`fc->func` が生成した関数の戻り値、`fc->iterator` から得た値も変更しないでください。
+
+fast-check も同じように動作します。すべての値をコピーすると、どのプロパティの実行も遅くなるためです。fast-check の作者が [dubzzz/fast-check#3237](https://github.com/dubzzz/fast-check/issues/3237) で理由を説明しています。
 
 ## Test2 を使わない場合 {#without-test2}
 
