@@ -103,7 +103,7 @@ serves it, the domain is in the settings of the repository, and Cloudflare has a
 its proxy, as GitHub could not renew the certificate through it.
 
 `site/ja/` is the Japanese translation, an exception to the rule about English. When changing an English page, change
-its translation too: `npm run check` fails when their code differs, but cannot tell anything about the text.
+its translation too: `npm run check` fails when their blocks of code differ, but cannot tell anything about the text.
 
 Perl runs there thanks to zeroperl, a build of Perl 5.42 for WebAssembly: `npm run assets` gathers the modules it needs,
 and has to be executed again when `lib/` or `site/perl/` change.

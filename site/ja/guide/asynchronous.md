@@ -30,7 +30,7 @@ property 'keeps what has been stored' => [ fc->string, fc->string ], async sub (
 
 <PlaygroundExample file="search.t" />
 
-反例には失敗を引き起こす完了順序と、それに続いて検索語のリストが表示されます。fast-check と同様、順序そのものは shrink の対象外です。検索語のリストが完了順序のリストより長ければ、もう一度実行してみてください。
+反例には失敗を引き起こす完了順序と、それに続いて検索語のリストが表示されます。fast-check と同様、順序そのものは shrink の対象外です。検索語のリストが次の例より長ければ、もう一度実行してみてください。
 
 ```text
 Counterexample: [fc->scheduler_for('

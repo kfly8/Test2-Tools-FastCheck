@@ -45,7 +45,9 @@ async function checkSamples(code) {
 }
 
 const markdown = new MarkdownIt({ html: true });
-const pages = fs.globSync('**/*.md', { cwd: site, exclude: ['node_modules/**', 'public/**'] });
+// Forward slashes on Windows too
+const pages = fs.globSync('**/*.md', { cwd: site, exclude: ['node_modules/**', 'public/**'] })
+  .map((page) => page.replaceAll(path.sep, '/'));
 const english = pages.filter((page) => !page.startsWith('ja/')).sort();
 const japanese = pages.filter((page) => page.startsWith('ja/')).sort();
 assert.deepEqual(japanese, english.map((page) => `ja/${page}`), 'Japanese pages must match the English pages');

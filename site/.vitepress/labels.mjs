@@ -31,7 +31,11 @@ export function markdownLabels(md) {
     for (const token of tokens) {
       for (const child of token.children ?? []) {
         if (child.attrGet('class') !== 'header-anchor') continue;
-        const title = token.content.replace(/\s*\{#[^}]+\}$/, '').replaceAll('<wbr>', '');
+        const title = token.children
+          .filter(({ type }) => type === 'text' || type === 'code_inline')
+          .map(({ content }) => content)
+          .join('')
+          .trim();
         child.attrSet('aria-label', `「${title}」へのリンク`);
       }
     }

@@ -63,6 +63,19 @@ function navigation(ja) {
   };
 }
 
+// VitePress serializes this function for the browser, so keep it self-contained.
+function tokenize(text) {
+  // Keep MiniSearch's default tokenizer for text without Japanese characters.
+  if (!/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u.test(text)) {
+    return text.split(/[\n\r\p{Z}\p{P}]+/u);
+  }
+
+  const segmenter = new Intl.Segmenter('ja', { granularity: 'word' });
+  return Array.from(segmenter.segment(text))
+    .filter(({ isWordLike }) => isWordLike)
+    .map(({ segment }) => segment);
+}
+
 const searchJa = {
   button: { buttonText: '検索', buttonAriaLabel: 'サイト内を検索' },
   modal: {
@@ -89,6 +102,12 @@ export default defineConfig({
       description: 'JavaScript の fast-check を Perl に移植したプロパティベーステスト用ライブラリ',
       themeConfig: {
         ...navigation(true),
+        notFound: {
+          title: 'ページが見つかりません',
+          quote: 'ページが移動または削除された可能性があります。',
+          linkText: 'ホームに戻る',
+          linkLabel: '日本語版のホームに戻る',
+        },
         outline: { level: [2, 3], label: 'このページの目次' },
         docFooter: { prev: '前のページ', next: '次のページ' },
         editLink: { pattern: `${repository}/edit/main/site/:path`, text: 'GitHub でこのページを編集' },
@@ -126,7 +145,13 @@ export default defineConfig({
   },
   themeConfig: {
     outline: [2, 3],
-    search: { provider: 'local', options: { locales: { ja: { translations: searchJa } } } },
+    search: {
+      provider: 'local',
+      options: {
+        miniSearch: { options: { tokenize } },
+        locales: { ja: { translations: searchJa } },
+      },
+    },
     socialLinks: [{ icon: 'github', link: repository }],
     editLink: { pattern: `${repository}/edit/main/site/:path` },
     footer: {
