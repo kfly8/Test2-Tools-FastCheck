@@ -1,4 +1,5 @@
 <script setup>
+import { useTranslation } from '../i18n.js';
 import { onMounted, ref, watch } from 'vue';
 import { playground } from '../examples.js';
 import { runPerl } from '../perl/client.js';
@@ -7,9 +8,11 @@ import RunToolbar from './RunToolbar.vue';
 import { decodeCode, encodeCode } from './share.js';
 import { useExecution } from './useExecution.js';
 
+const t = useTranslation();
+
 const selected = ref(playground[0].file);
 const code = ref(playground[0].code);
-const shareLabel = ref('Copy link');
+const shareLabel = ref(t.value.editor.copyLink);
 const { state, start, stop } = useExecution();
 
 const run = () => start((options) => runPerl('script', code.value, options));
@@ -34,28 +37,29 @@ onMounted(readHash);
 
 async function share() {
   history.replaceState(history.state, '', `#code=${await encodeCode(code.value)}`);
+  window.dispatchEvent(new HashChangeEvent('hashchange'));
   try {
     await navigator.clipboard.writeText(location.href);
-    shareLabel.value = 'Copied';
+    shareLabel.value = t.value.editor.copied;
   } catch {
-    shareLabel.value = 'Copy it from the address bar';
+    shareLabel.value = t.value.editor.copyAddress;
   }
-  setTimeout(() => { shareLabel.value = 'Copy link'; }, 2000);
+  setTimeout(() => { shareLabel.value = t.value.editor.copyLink; }, 2000);
 }
 </script>
 
 <template>
   <div class="playground">
     <RunToolbar :state="state" @run="run" @stop="stop">
-      <select v-model="selected" class="run-field" aria-label="Example">
-        <option v-if="!selected" value="">From the link</option>
-        <option v-for="example in playground" :key="example.file" :value="example.file">{{ example.title }}</option>
+      <select v-model="selected" class="run-field" :aria-label="t.editor.example">
+        <option v-if="!selected" value="">{{ t.editor.fromLink }}</option>
+        <option v-for="example in playground" :key="example.file" :value="example.file">{{ t.playground[example.file] }}</option>
       </select>
       <button type="button" class="run-button is-secondary" @click="share">{{ shareLabel }}</button>
     </RunToolbar>
     <div class="playground-panes">
-      <CodeEditor v-model="code" label="Perl code" @run="run" />
-      <pre class="run-output" tabindex="0" aria-label="Output">{{ state.output || (state.isRunning ? '' : 'The output goes here.') }}</pre>
+      <CodeEditor v-model="code" :label="t.editor.perlCode" @run="run" />
+      <pre class="run-output" tabindex="0" :aria-label="t.editor.output">{{ state.output || (state.isRunning ? '' : t.editor.placeholder) }}</pre>
     </div>
   </div>
 </template>

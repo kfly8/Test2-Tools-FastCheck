@@ -1,11 +1,16 @@
 <script setup>
+import { useTranslation } from '../i18n.js';
 import { computed, ref } from 'vue';
-import { withBase } from 'vitepress';
+import { prefix } from '../../locales.js';
+import { useData, withBase } from 'vitepress';
 import { runPerl } from '../perl/client.js';
 import CodeEditor from './CodeEditor.vue';
 import RunToolbar from './RunToolbar.vue';
 import { encodeCode } from './share.js';
 import { useExecution } from './useExecution.js';
+
+const { localeIndex } = useData();
+const t = useTranslation();
 
 const props = defineProps({
   action: { type: String, required: true }, // run or samples
@@ -23,17 +28,17 @@ const run = () => start((options) =>
     : runPerl('script', code.value, options));
 
 async function openInPlayground() {
-  location.href = `${withBase('/playground')}#code=${await encodeCode(code.value)}`;
+  location.href = `${withBase(prefix(localeIndex.value) + '/playground')}#code=${await encodeCode(code.value)}`;
 }
 </script>
 
 <template>
   <div class="perl-example">
     <div v-if="!isReady" class="perl-example-static"><slot /></div>
-    <CodeEditor v-show="isReady" v-model="code" label="Perl code" @ready="isReady = true" @run="run" />
-    <RunToolbar :state="state" :label="isSamples ? 'Generate values' : 'Run'" @run="run" @stop="stop">
-      <button v-if="code !== original" type="button" class="run-button is-secondary" @click="code = original">Reset</button>
-      <button v-if="!isSamples" type="button" class="perl-example-link" @click="openInPlayground">Open in the playground</button>
+    <CodeEditor v-show="isReady" v-model="code" :label="t.editor.perlCode" @ready="isReady = true" @run="run" />
+    <RunToolbar :state="state" :label="isSamples ? t.editor.generate : t.toolbar.run" @run="run" @stop="stop">
+      <button v-if="code !== original" type="button" class="run-button is-secondary" @click="code = original">{{ t.editor.reset }}</button>
+      <button v-if="!isSamples" type="button" class="perl-example-link" @click="openInPlayground">{{ t.editor.openPlayground }}</button>
     </RunToolbar>
     <pre v-if="state.output" class="run-output" tabindex="0">{{ state.output }}</pre>
   </div>

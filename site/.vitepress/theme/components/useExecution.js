@@ -1,9 +1,11 @@
+import { useTranslation } from '../i18n.js';
 import { onBeforeUnmount, reactive } from 'vue';
 
 const MAX_OUTPUT = 200_000;
 
 // State of the code executed by one component
 export function useExecution() {
+  const t = useTranslation();
   const state = reactive({ isRunning: false, output: '', summary: undefined, error: '', duration: 0 });
   let controller;
 
@@ -21,7 +23,7 @@ export function useExecution() {
         onOutput: (text) => {
           if (output.length > MAX_OUTPUT) return;
           output += text;
-          if (output.length > MAX_OUTPUT) output += '\n(output truncated)\n';
+          if (output.length > MAX_OUTPUT) output += t.value.editor.truncated;
           if (!isScheduled) {
             isScheduled = true;
             setTimeout(refresh, 50);
@@ -29,7 +31,7 @@ export function useExecution() {
         },
       });
     } catch (error) {
-      state.error = error.message;
+      state.error = error.translate?.(t.value) ?? error.message;
     } finally {
       refresh();
       state.duration = performance.now() - begin;

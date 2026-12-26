@@ -1,17 +1,24 @@
 // What the components use: runPerl and runJavaScript
 import { withBase } from 'vitepress';
 import { reactive } from 'vue';
+import english from '../../locales/en.js';
 import assets from './assets.json';
 
 // Shared by all the components of the page
 export const download = reactive({ isActive: false, ratio: 0 });
 export const downloadSize = assets.interpreter.size + assets.modules.size;
 
+function clientError(translate) {
+  return Object.assign(new Error(translate(english)), { translate });
+}
+
 let received = 0;
 
 async function fetchAsset({ file }) {
   const response = await fetch(withBase(`/perl/${file}`));
-  if (!response.ok) throw new Error(`Cannot download ${file}: ${response.status}`);
+  if (!response.ok) {
+    throw clientError((t) => t.errors.download(file, response.status));
+  }
   const counter = new TransformStream({
     transform(chunk, controller) {
       received += chunk.length;
@@ -74,7 +81,7 @@ function createRunner(createWorker) {
       };
       worker.onerror = (event) => {
         worker = undefined;
-        finish(reject, new Error(event.message || 'The worker crashed'));
+        finish(reject, event.message ? new Error(event.message) : clientError((t) => t.errors.worker));
       };
       worker.postMessage(message);
     });

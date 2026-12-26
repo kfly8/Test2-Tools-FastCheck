@@ -1,9 +1,11 @@
 // Executes the code of all the pages, the same way as a browser does. Usage: node scripts/check.mjs [filter]
+import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { registerHooks } from 'node:module';
 import path from 'node:path';
 import * as fc from 'fast-check';
 import MarkdownIt from 'markdown-it';
+import { locales, translatedLanguages } from '../.vitepress/locales.js';
 import { parseInfo } from '../.vitepress/runnable-fences.mjs';
 import { runModule } from '../.vitepress/theme/perl/javascript.js';
 import { compareOutputs } from '../.vitepress/theme/perl/report.js';
@@ -11,7 +13,6 @@ import { runComparison, runSamples, runScript } from '../.vitepress/theme/perl/r
 import { loadRuntime, site } from './perl.mjs';
 
 const filter = process.argv[2] ?? '';
-const runtime = await loadRuntime();
 const read = (file) => fs.readFileSync(path.join(site, file), 'utf8');
 let numChecks = 0;
 let numFailures = 0;
@@ -44,9 +45,53 @@ async function checkSamples(code) {
   return died || output === '' ? output : undefined;
 }
 
-const pages = fs.readdirSync(site, { recursive: true }).filter((file) => /^(?!node_modules|public).*\.md$/.test(file));
-for (const page of pages.sort()) {
-  for (const token of new MarkdownIt({ html: true }).parse(read(page), {})) {
+function checkDictionary(english, translation, path) {
+  assert.deepEqual(Object.keys(translation).sort(), Object.keys(english).sort(), path);
+  for (const [key, value] of Object.entries(english)) {
+    const name = `${path}.${key}`;
+    assert.equal(typeof translation[key], typeof value, name);
+    if (typeof value === 'object') checkDictionary(value, translation[key], name);
+  }
+}
+
+for (const lang of translatedLanguages) {
+  checkDictionary(locales.root, locales[lang], lang);
+}
+
+const markdown = new MarkdownIt({ html: true });
+// Forward slashes on Windows too
+const pages = fs.globSync('**/*.md', { cwd: site, exclude: ['node_modules/**', 'public/**'] })
+  .map((page) => page.replaceAll(path.sep, '/'));
+const english = pages.filter((page) => !translatedLanguages.some((lang) => page.startsWith(lang + '/'))).sort();
+for (const lang of translatedLanguages) {
+  const translated = pages.filter((page) => page.startsWith(lang + '/')).sort();
+  assert.deepEqual(translated, english.map((page) => `${lang}/${page}`), `${lang} pages must match the English pages`);
+}
+
+function parsePage(file) {
+  const source = read(file);
+  const lines = source.split('\n');
+  const tokens = markdown.parse(source, {});
+  const blocks = tokens
+    .filter(({ type }) => type === 'fence' || type === 'code_block')
+    .map(({ map: [start, end] }) => lines.slice(start, end).join('\n'));
+  const steps = [...source.matchAll(/<ShrinkingSteps\s+:steps="([^"]*)"/g)].map((match) => match[1]);
+  const examples = [...source.matchAll(/<PlaygroundExample\s+file="([^"]*)"/g)].map((match) => match[1]);
+  return { tokens, blocks, steps, examples };
+}
+
+const runtime = await loadRuntime();
+for (const page of english) {
+  const { tokens, blocks, steps, examples } = parsePage(page);
+  for (const lang of translatedLanguages) {
+    const file = `${lang}/${page}`;
+    const translation = parsePage(file);
+    assert.deepEqual(translation.blocks, blocks, `${file}: code blocks differ`);
+    assert.deepEqual(translation.examples, examples, `${file}: playground examples differ`);
+    assert.deepEqual(translation.steps, steps, `${file}: shrinking steps differ`);
+  }
+
+  for (const token of tokens) {
     const runnable = token.type === 'fence' && parseInfo(token.info);
     if (!runnable) continue;
     const isSamples = runnable.action === 'samples';
@@ -65,6 +110,9 @@ await check('index.md: ShrinkingSteps', async () => {
 });
 
 const examples = JSON.parse(read('examples/index.json'));
+for (const [group, names] of [['playground', examples.playground.map(({ file }) => file)], ['sideBySide', examples.sideBySide.map(({ name }) => name)]]) {
+  assert.deepEqual(Object.keys(locales.root[group]).sort(), names.sort(), `locales/en.js: titles of the ${group} examples`);
+}
 for (const { file, fails } of examples.playground) {
   await check(`playground/${file}`, () => checkScript(read(`examples/playground/${file}`), fails));
 }
@@ -87,7 +135,7 @@ for (const { name } of examples.sideBySide) {
     if (numLines !== numPortLines) return `${numLines} lines in JavaScript, ${numPortLines} in Perl: they are displayed side by side`;
     const expected = await javascript(original);
     const { output } = await perl(runScript, port, { javascriptStrings: true });
-    const { isSame, text } = compareOutputs(expected, output);
+    const { isSame, text } = compareOutputs(expected, output, locales.root.report);
     if (process.env.VERBOSE) console.log(`${text}\n${expected}\n${output}`);
     return isSame ? undefined : `${text}\n--- fast-check\n${expected}\n--- Perl\n${output}`;
   });

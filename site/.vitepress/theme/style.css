@@ -100,6 +100,8 @@
 .landing h2 { font-size: 24px; font-weight: 600; line-height: 1.3; letter-spacing: -0.01em; }
 .landing .header-anchor { display: none; }
 .landing p { margin: 16px 0 0; }
+/* Japanese headings break only where <wbr> says, not in the middle of a word */
+.landing h1:lang(ja) { word-break: keep-all; }
 .landing h1 + p { font-size: 20px; line-height: 1.55; }
 .landing p a { color: var(--vp-c-brand-1); font-weight: 500; }
 .landing p a:hover { text-decoration: underline; }
@@ -153,3 +155,5 @@
   margin: 0 auto;
   padding: 32px 24px 64px;
 }
+
+:root:lang(ja) { --vp-code-copy-copied-text-content: 'コピーしました'; }

@@ -11,16 +11,24 @@ export function readReport(output) {
   return entries.every(([, value]) => value !== undefined) ? Object.fromEntries(entries) : undefined;
 }
 
-export function compareOutputs(javascript, perl) {
+export function compareOutputs(javascript, perl, t) {
   // fc->stringify writes Perl code, in which $ and @ have to be escaped
-  if (javascript.trim() === perl.trim().replace(/\\([$@])/g, '$1')) return { isSame: true, text: 'Exactly the same output' };
+  if (javascript.trim() === perl.trim().replace(/\\([$@])/g, '$1')) return { isSame: true, text: t.identical };
   const [expected, got] = [readReport(javascript), readReport(perl)];
-  if (!expected && !got) return { isSame: false, text: 'The outputs are different' };
-  if (!expected || !got) return { isSame: false, text: `Only ${expected ? 'fast-check' : 'Perl'} found a counterexample` };
+  if (!expected && !got) return { isSame: false, text: t.different };
+  if (!expected || !got) {
+    const language = expected ? 'fast-check' : 'Perl';
+    return { isSame: false, text: t.only(language) };
+  }
   const differences = Object.keys(patterns).filter((name) => expected[name] !== got[name]);
-  if (differences.length) return { isSame: false, text: `Different: ${differences.join(', ')}` };
+  if (differences.length) {
+    return {
+      isSame: false,
+      text: t.differences(differences),
+    };
+  }
   return {
     isSame: true,
-    text: `Same counterexample: found by run ${got.tests}, then shrunk ${got.shrinks} times along the same path`,
+    text: t.same(got.tests, got.shrinks),
   };
 }

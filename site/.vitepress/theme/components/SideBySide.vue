@@ -1,4 +1,5 @@
 <script setup>
+import { useTranslation } from '../i18n.js';
 import { computed, reactive, ref, watch } from 'vue';
 import { sideBySide } from '../examples.js';
 import { runJavaScript, runPerl } from '../perl/client.js';
@@ -6,6 +7,8 @@ import { compareOutputs } from '../perl/report.js';
 import CodeEditor from './CodeEditor.vue';
 import RunToolbar from './RunToolbar.vue';
 import { useExecution } from './useExecution.js';
+
+const t = useTranslation();
 
 const selected = ref(sideBySide[0].name);
 const code = reactive({ javascript: sideBySide[0].javascript, perl: sideBySide[0].perl });
@@ -46,7 +49,7 @@ function run() {
       runPerl('script', code.perl, { ...collect('perl'), javascriptStrings: true }),
     ]);
     if (summary.aborted) return summary;
-    verdict.value = compareOutputs(outputs.javascript, outputs.perl);
+    verdict.value = compareOutputs(outputs.javascript, outputs.perl, t.value.report);
     return {};
   });
 }
@@ -54,12 +57,12 @@ function run() {
 
 <template>
   <div class="side-by-side">
-    <RunToolbar :state="state" label="Run both" @run="run" @stop="stop">
-      <select v-model="selected" class="run-field" aria-label="Example">
-        <option v-for="{ name, title } in sideBySide" :key="name" :value="name">{{ title }}</option>
+    <RunToolbar :state="state" :label="t.editor.runBoth" @run="run" @stop="stop">
+      <select v-model="selected" class="run-field" :aria-label="t.editor.example">
+        <option v-for="{ name } in sideBySide" :key="name" :value="name">{{ t.sideBySide[name] }}</option>
       </select>
-      <button type="button" class="run-button is-secondary" :disabled="state.isRunning" @click="changeSeed">Run with another seed</button>
-      <button type="button" class="run-button is-secondary" :disabled="state.isRunning" @click="reset">Reset</button>
+      <button type="button" class="run-button is-secondary" :disabled="state.isRunning" @click="changeSeed">{{ t.editor.anotherSeed }}</button>
+      <button type="button" class="run-button is-secondary" :disabled="state.isRunning" @click="reset">{{ t.editor.reset }}</button>
     </RunToolbar>
     <p v-if="verdict" class="verdict" :class="verdict.isSame ? 'is-same' : 'is-different'">{{ verdict.text }}</p>
     <div class="side-by-side-panes">
@@ -67,7 +70,7 @@ function run() {
         <h3>{{ title }}</h3>
         <CodeEditor v-model="code[language]" :language="language" :label="title" @run="run" />
       </section>
-      <pre v-for="{ language, title } in panes" :key="`${language}-output`" class="run-output" tabindex="0" :aria-label="`Output of ${title}`">{{ outputs[language] || (state.isRunning ? '' : 'The output goes here.') }}</pre>
+      <pre v-for="{ language, title } in panes" :key="`${language}-output`" class="run-output" tabindex="0" :aria-label="t.editor.outputOf(title)">{{ outputs[language] || (state.isRunning ? '' : t.editor.placeholder) }}</pre>
     </div>
   </div>
 </template>

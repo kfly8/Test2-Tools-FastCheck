@@ -1,21 +1,117 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitepress';
+import { locales, prefix } from './locales.js';
+import { markdownLabels, themeLabels } from './labels.mjs';
 import { runnableFences } from './runnable-fences.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repository = 'https://github.com/kfly8/Test2-Tools-FastCheck';
 
+function navigation(t, base) {
+  return {
+    nav: [
+      { text: t.nav.guide, link: base + '/guide/getting-started', activeMatch: '/guide/' },
+      { text: t.nav.playground, link: base + '/playground' },
+      { text: t.nav.compare, link: base + '/compare/side-by-side', activeMatch: '/compare/' },
+      { text: t.nav.reference, link: base + '/reference' },
+    ],
+    sidebar: [
+      {
+        text: t.nav.introduction,
+        items: [
+          { text: t.nav.gettingStarted, link: base + '/guide/getting-started' },
+          { text: t.nav.properties, link: base + '/guide/properties' },
+          { text: t.nav.failures, link: base + '/guide/failures' },
+        ],
+      },
+      {
+        text: t.nav.arbitraries,
+        items: [
+          { text: t.nav.primitives, link: base + '/guide/primitives' },
+          { text: t.nav.strings, link: base + '/guide/strings' },
+          { text: t.nav.composites, link: base + '/guide/composites' },
+          { text: t.nav.combining, link: base + '/guide/combining' },
+          { text: t.nav.others, link: base + '/guide/others' },
+        ],
+      },
+      {
+        text: t.nav.further,
+        items: [
+          { text: t.nav.configuration, link: base + '/guide/configuration' },
+          { text: t.nav.modelBasedTesting, link: base + '/guide/model-based-testing' },
+          { text: t.nav.asynchronous, link: base + '/guide/asynchronous' },
+        ],
+      },
+      {
+        text: t.nav.comparison,
+        items: [
+          { text: t.nav.sideBySide, link: base + '/compare/side-by-side' },
+          { text: t.nav.allArbitraries, link: base + '/compare/arbitraries' },
+          { text: t.nav.differences, link: base + '/compare/differences' },
+        ],
+      },
+      {
+        items: [
+          { text: t.nav.playground, link: base + '/playground' },
+          { text: t.nav.reference, link: base + '/reference' },
+          { text: t.nav.credits, link: base + '/credits' },
+        ],
+      },
+    ],
+  };
+}
+
+// VitePress serializes this function for the browser, so keep it self-contained.
+function tokenize(text) {
+  // Apply MiniSearch's separators to identifiers in both documents and queries.
+  const parts = text.split(/[\n\r\p{Z}\p{P}]+/u);
+  const japanese = /([\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}ー]+)/u;
+  if (!japanese.test(text)) return parts;
+
+  const segmenter = new Intl.Segmenter('ja', { granularity: 'word' });
+  return parts.flatMap((part) => part.split(japanese)).flatMap((run) => {
+    if (!run) return [];
+    if (!japanese.test(run)) return [run];
+    return Array.from(segmenter.segment(run))
+      .filter(({ isWordLike }) => isWordLike)
+      .map(({ segment }) => segment);
+  });
+}
+
+const siteLocales = {};
+const searchLocales = {};
+for (const [locale, t] of Object.entries(locales)) {
+  siteLocales[locale] = {
+    label: t.label,
+    lang: locale === 'root' ? 'en' : locale,
+    description: t.description,
+    themeConfig: {
+      ...navigation(t, prefix(locale)),
+      ...t.theme,
+      outline: { level: [2, 3], label: t.outline },
+      editLink: { pattern: `${repository}/edit/main/site/:path`, text: t.editLink },
+    },
+  };
+  searchLocales[locale] = { translations: t.search };
+}
+
 export default defineConfig({
   title: 'Test2::Tools::FastCheck',
-  description: 'Property-based testing for Perl, ported from fast-check',
-  lang: 'en',
+  description: locales.root.description,
+  locales: siteLocales,
   cleanUrls: true,
   lastUpdated: true,
   head: [['link', { rel: 'icon', type: 'image/svg+xml', href: '/icon.svg' }]],
   srcExclude: ['node_modules/**'],
-  markdown: { config: runnableFences },
+  markdown: {
+    config(md) {
+      runnableFences(md);
+      markdownLabels(md);
+    },
+  },
   vite: {
+    plugins: [themeLabels],
     // author/parity is out of this directory, but its files import fast-check
     resolve: { alias: { 'fast-check': path.join(here, '../node_modules/fast-check/lib/fast-check.js') } },
     server: { fs: { allow: [path.join(here, '../..')] } },
@@ -23,61 +119,13 @@ export default defineConfig({
     build: { target: 'es2022', chunkSizeWarningLimit: 2000 },
   },
   themeConfig: {
-    nav: [
-      { text: 'Guide', link: '/guide/getting-started', activeMatch: '/guide/' },
-      { text: 'Playground', link: '/playground' },
-      { text: 'Compare with fast-check', link: '/compare/side-by-side', activeMatch: '/compare/' },
-      { text: 'Reference', link: '/reference' },
-    ],
-    sidebar: [
-      {
-        text: 'Introduction',
-        items: [
-          { text: 'Getting started', link: '/guide/getting-started' },
-          { text: 'Properties', link: '/guide/properties' },
-          { text: 'Reading a failure', link: '/guide/failures' },
-        ],
+    search: {
+      provider: 'local',
+      options: {
+        miniSearch: { options: { tokenize } },
+        locales: searchLocales,
       },
-      {
-        text: 'Arbitraries',
-        items: [
-          { text: 'Primitives', link: '/guide/primitives' },
-          { text: 'Strings and fake data', link: '/guide/strings' },
-          { text: 'Arrays and hashes', link: '/guide/composites' },
-          { text: 'Combining arbitraries', link: '/guide/combining' },
-          { text: 'Functions and other values', link: '/guide/others' },
-        ],
-      },
-      {
-        text: 'Going further',
-        items: [
-          { text: 'Configuration', link: '/guide/configuration' },
-          { text: 'Model-based testing', link: '/guide/model-based-testing' },
-          { text: 'Asynchronous code', link: '/guide/asynchronous' },
-        ],
-      },
-      {
-        text: 'Is it really fast-check?',
-        items: [
-          { text: 'Side by side', link: '/compare/side-by-side' },
-          { text: 'All the arbitraries', link: '/compare/arbitraries' },
-          { text: 'Coming from fast-check', link: '/compare/differences' },
-        ],
-      },
-      {
-        items: [
-          { text: 'Playground', link: '/playground' },
-          { text: 'Reference', link: '/reference' },
-          { text: 'Credits', link: '/credits' },
-        ],
-      },
-    ],
-    outline: [2, 3],
-    search: { provider: 'local' },
-    socialLinks: [{ icon: 'github', link: repository }],
-    editLink: { pattern: `${repository}/edit/main/site/:path` },
-    footer: {
-      message: 'Ported from <a href="https://fast-check.dev/">fast-check</a> by Nicolas Dubien, under the MIT License.',
     },
+    socialLinks: [{ icon: 'github', link: repository }],
   },
 });

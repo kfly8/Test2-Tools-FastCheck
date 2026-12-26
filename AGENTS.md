@@ -102,6 +102,12 @@ v0.0.1 has been built by `kfly8/Test2-Tools-FastCheck/.github/workflows/release-
 serves it, the domain is in the settings of the repository, and Cloudflare has a `CNAME` to `kfly8.github.io` without
 its proxy, as GitHub could not renew the certificate through it.
 
+UI strings live in `site/.vitepress/locales/<lang>.js`. To add a language, copy and translate
+`en.js`, add one export to `locales/index.js`, and add the translated pages under `site/<lang>/`.
+Run `npm run assets` to generate each `reference.md`. Translations are an exception to the English rule.
+When changing an English page, update its translations too. `npm run check` compares dictionary keys
+and value types, and checks that code blocks match, but cannot check the prose.
+
 Perl runs there thanks to zeroperl, a build of Perl 5.42 for WebAssembly: `npm run assets` gathers the modules it needs,
 and has to be executed again when `lib/` or `site/perl/` change.
 

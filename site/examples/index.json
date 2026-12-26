@@ -1,22 +1,22 @@
 {
   "playground": [
-    { "file": "sort.t", "title": "A bug: sort compares strings", "fails": true },
-    { "file": "round-trip.t", "title": "Encode, then decode" },
-    { "file": "json.t", "title": "A limit of JSON::PP", "fails": true },
-    { "file": "oracle.t", "title": "Compare with a simpler implementation", "fails": true },
-    { "file": "invariant.t", "title": "Invariants of a function", "fails": true },
-    { "file": "queue.t", "title": "Model-based testing of a queue", "fails": true },
-    { "file": "search.t", "title": "A race condition", "fails": true },
-    { "file": "test-more.t", "title": "With Test::More" },
-    { "file": "sample.pl", "title": "Look at generated values" }
+    { "file": "sort.t", "fails": true },
+    { "file": "round-trip.t" },
+    { "file": "json.t", "fails": true },
+    { "file": "oracle.t", "fails": true },
+    { "file": "invariant.t", "fails": true },
+    { "file": "queue.t", "fails": true },
+    { "file": "search.t", "fails": true },
+    { "file": "test-more.t" },
+    { "file": "sample.pl" }
   ],
   "sideBySide": [
-    { "name": "sort", "title": "Sorting numbers as strings" },
-    { "name": "contains", "title": "Searching a substring" },
-    { "name": "record", "title": "A discount on an order" },
-    { "name": "tree", "title": "A recursive structure" },
-    { "name": "commands", "title": "Model-based testing" },
-    { "name": "scheduler", "title": "A race condition" },
-    { "name": "sample", "title": "Values of a few arbitraries" }
+    { "name": "sort" },
+    { "name": "contains" },
+    { "name": "record" },
+    { "name": "tree" },
+    { "name": "commands" },
+    { "name": "scheduler" },
+    { "name": "sample" }
   ]
 }

@@ -1,9 +1,12 @@
 <script setup>
+import { useTranslation } from '../i18n.js';
 import { computed, reactive, ref, shallowReactive } from 'vue';
 import { runJavaScript, runPerl } from '../perl/client.js';
 import { isSameResult, isSameShrink, targets } from '../perl/compare.js';
 import RunToolbar from './RunToolbar.vue';
 import { useExecution } from './useExecution.js';
+
+const t = useTranslation();
 
 const NUM_RUNS = 20;
 const BATCH = 8;
@@ -69,37 +72,43 @@ function runRandom() {
 
 const toggle = (name) => (opened.has(name) ? opened.delete(name) : opened.add(name));
 const describe = ({ path, num_shrinks: numShrinks, last }) =>
-  (path ? `run ${path.split(':')[0]}, ${numShrinks} shrinks, path ${path}, ends with ${last}` : 'no failure');
+  path ? t.value.comparison.failure(path.split(':')[0], numShrinks, path, last) : t.value.comparison.noFailure;
+
+const progress = computed(() => {
+  const { done, same } = counts.value;
+  const left = targets.length - done;
+  if (!done) return t.value.comparison.total(left);
+  return t.value.comparison.progress(usedSeed.value, same, done, left);
+});
 </script>
 
 <template>
   <div class="all-arbitraries">
-    <RunToolbar :state="state" label="Compare all" @run="run" @stop="stop">
-      <label class="seed">Seed <input v-model="seed" class="run-field" type="number" :disabled="state.isRunning" /></label>
-      <button type="button" class="run-button is-secondary" :disabled="state.isRunning" @click="runRandom">Random seed</button>
+    <RunToolbar :state="state" :label="t.comparison.compareAll" @run="run" @stop="stop">
+      <label class="seed">{{ t.comparison.seed }} <input v-model="seed" class="run-field" type="number" :disabled="state.isRunning" /></label>
+      <button type="button" class="run-button is-secondary" :disabled="state.isRunning" @click="runRandom">{{ t.comparison.randomSeed }}</button>
     </RunToolbar>
     <p class="total" :class="{ 'is-same': counts.done && counts.same === counts.done, 'is-different': counts.same !== counts.done }" role="status">
-      <template v-if="counts.done">With the seed {{ usedSeed }}, {{ counts.same }} of {{ counts.done }} are identical<template v-if="counts.done < targets.length">, {{ targets.length - counts.done }} left</template></template>
-      <template v-else>{{ targets.length }} arbitraries to compare</template>
+      {{ progress }}
     </p>
-    <div class="filter"><input v-model="filter" class="run-field" type="search" placeholder="Filter by name" aria-label="Filter by name" /></div>
+    <div class="filter"><input v-model="filter" class="run-field" type="search" :placeholder="t.comparison.filter" :aria-label="t.comparison.filter" /></div>
     <ul>
       <li v-for="row in visibleRows" :key="row.name">
         <button type="button" class="row" :disabled="!row.status" :aria-expanded="opened.has(row.name)" @click="toggle(row.name)">
-          <span class="mark" :class="`is-${row.status || 'pending'}`">{{ { same: 'same', different: 'different' }[row.status] ?? '–' }}</span>
+          <span class="mark" :class="`is-${row.status || 'pending'}`">{{ { same: t.comparison.same, different: t.comparison.different }[row.status] ?? '–' }}</span>
           <span class="name">{{ row.name }}</span>
           <span v-if="row.expected" class="preview">{{ row.expected.samples[2] }}</span>
         </button>
         <div v-if="opened.has(row.name) && row.status" class="details">
           <p v-if="row.detail">{{ row.detail }}</p>
           <table v-else>
-            <thead><tr><th>Run</th><th>fast-check</th><th>Perl</th></tr></thead>
+            <thead><tr><th>{{ t.comparison.run }}</th><th>fast-check</th><th>Perl</th></tr></thead>
             <tbody>
               <tr v-for="(text, i) in row.expected.samples" :key="i" :class="{ 'is-different': text !== row.got.samples[i] }">
                 <td>{{ i }}</td><td>{{ text }}</td><td>{{ row.got.samples[i] }}</td>
               </tr>
               <tr :class="{ 'is-different': !row.isSameShrink }">
-                <td>Shrink</td><td>{{ describe(row.expected.shrunk) }}</td><td>{{ describe(row.got.shrunk) }}</td>
+                <td>{{ t.comparison.shrink }}</td><td>{{ describe(row.expected.shrunk) }}</td><td>{{ describe(row.got.shrunk) }}</td>
               </tr>
             </tbody>
           </table>
