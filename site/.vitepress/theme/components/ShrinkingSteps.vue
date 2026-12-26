@@ -11,8 +11,8 @@ defineProps({ steps: { type: Array, required: true } });
   <ol class="shrinking-steps">
     <li v-for="(numbers, index) in steps" :key="index">
       <span v-for="(number, position) in numbers" :key="position" class="shrinking-number">{{ number }}</span>
-      <span v-if="index === 0" class="shrinking-label">{{ t('generated', '生成した値') }}</span>
-      <span v-else-if="index === steps.length - 1" class="shrinking-label">{{ t('counterexample', '反例') }}</span>
+      <span v-if="index === 0" class="shrinking-label">{{ t.steps.generated }}</span>
+      <span v-else-if="index === steps.length - 1" class="shrinking-label">{{ t.steps.counterexample }}</span>
     </li>
   </ol>
 </template>

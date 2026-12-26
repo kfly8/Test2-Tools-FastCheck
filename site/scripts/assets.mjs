@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import zlib from 'node:zlib';
+import { locales } from '../.vitepress/locales.js';
 
 const site = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const perl = process.env.PERL ?? 'perl';
@@ -76,20 +77,15 @@ lastUpdated: false
 outline: [2, 3]
 ---`;
 
-fs.writeFileSync(path.join(site, 'reference.md'), `${frontmatter}
+for (const [locale, t] of Object.entries(locales)) {
+  const directory = locale === 'root' ? '' : locale;
+  fs.writeFileSync(path.join(site, directory, 'reference.md'), `${frontmatter}
 
-# Reference
+# ${t.reference.heading}
 
-This is the documentation of the module, also available with \`perldoc Test2::Tools::FastCheck\`.
-
-${reference}`);
-
-fs.writeFileSync(path.join(site, 'ja/reference.md'), `${frontmatter}
-
-# リファレンス {#reference}
-
-このモジュールのリファレンスです。本文は英語です。\`perldoc Test2::Tools::FastCheck\` でも読めます。
+${t.reference.intro}
 
 ${reference}`);
+}
 
 console.log(Object.keys(files).length, 'files', assets);

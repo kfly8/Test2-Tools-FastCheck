@@ -1,12 +1,11 @@
+import { locales } from './locales.js';
+
 // VitePress 1.6 has no theme options for these screen reader labels.
 // Translate them in the Vue templates so SSR and client navigation agree.
-const labels = {
-  VPNavBarMenu: ['Main Navigation', 'メインメニュー'],
-  VPSidebar: ['Sidebar Navigation', 'サイドバー'],
-  VPDocFooter: ['Pager', 'ページ移動'],
-  VPNavBarHamburger: ['mobile navigation', 'モバイルメニュー', 'aria-label'],
-  VPNavBarExtra: ['extra navigation', 'その他のメニュー', 'label'],
-  VPSidebarItem: ['toggle section', 'セクションを開閉', 'aria-label'],
+const attributes = {
+  VPNavBarHamburger: 'aria-label',
+  VPNavBarExtra: 'label',
+  VPSidebarItem: 'aria-label',
 };
 
 export const themeLabels = {
@@ -14,29 +13,35 @@ export const themeLabels = {
   enforce: 'pre',
   transform(source, id) {
     const name = /\/vitepress\/dist\/client\/theme-default\/components\/(\w+)\.vue$/.exec(id)?.[1];
-    if (!labels[name]) return;
-    const [en, ja, attr] = labels[name];
-    const text = `pageLang === 'ja' ? '${ja}' : '${en}'`;
+    const en = locales.root.theme.navigationLabels[name];
+    if (!en) return;
+    const attr = attributes[name];
+    const text = `pageTheme.navigationLabels.${name}`;
     return source
       .replace(/<script\b[^>]*\bsetup\b[^>]*>/, `$&
 import { useData as usePageData } from 'vitepress'
-const { lang: pageLang } = usePageData()`)
+const { theme: pageTheme } = usePageData()`)
       .replace(attr ? `${attr}="${en}"` : en, attr ? `:${attr}="${text}"` : `{{ ${text} }}`);
   },
 };
 
+function dictionary(env) {
+  const directory = env.relativePath?.split('/')[0];
+  return locales[directory] ?? locales.root;
+}
+
 export function markdownLabels(md) {
-  md.core.ruler.push('japanese-permalinks', ({ env, tokens }) => {
-    if (!env.relativePath?.startsWith('ja/')) return;
+  md.core.ruler.push('localized-permalinks', ({ env, tokens }) => {
+    const t = dictionary(env);
     for (const token of tokens) {
       for (const child of token.children ?? []) {
         if (child.attrGet('class') !== 'header-anchor') continue;
-        const title = token.children
+        const title = t === locales.root ? token.content : token.children
           .filter(({ type }) => type === 'text' || type === 'code_inline')
           .map(({ content }) => content)
           .join('')
           .trim();
-        child.attrSet('aria-label', `「${title}」へのリンク`);
+        child.attrSet('aria-label', t.permalink(title));
       }
     }
   });
@@ -44,8 +49,6 @@ export function markdownLabels(md) {
   const { fence } = md.renderer.rules;
   md.renderer.rules.fence = (tokens, index, options, env, renderer) => {
     const html = fence(tokens, index, options, env, renderer);
-    return env.relativePath?.startsWith('ja/')
-      ? html.replace('title="Copy Code"', 'title="コードをコピー"')
-      : html;
+    return html.replace(`title="${locales.root.copyCode}"`, `title="${dictionary(env).copyCode}"`);
   };
 }

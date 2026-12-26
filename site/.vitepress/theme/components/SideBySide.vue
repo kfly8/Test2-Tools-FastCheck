@@ -49,7 +49,7 @@ function run() {
       runPerl('script', code.perl, { ...collect('perl'), javascriptStrings: true }),
     ]);
     if (summary.aborted) return summary;
-    verdict.value = compareOutputs(outputs.javascript, outputs.perl, t);
+    verdict.value = compareOutputs(outputs.javascript, outputs.perl, t.value.report);
     return {};
   });
 }
@@ -57,12 +57,12 @@ function run() {
 
 <template>
   <div class="side-by-side">
-    <RunToolbar :state="state" :label="t('Run both', '両方を実行')" @run="run" @stop="stop">
-      <select v-model="selected" class="run-field" :aria-label="t('Example', 'サンプル')">
-        <option v-for="{ name, title, titleJa } in sideBySide" :key="name" :value="name">{{ t(title, titleJa) }}</option>
+    <RunToolbar :state="state" :label="t.editor.runBoth" @run="run" @stop="stop">
+      <select v-model="selected" class="run-field" :aria-label="t.editor.example">
+        <option v-for="{ name } in sideBySide" :key="name" :value="name">{{ t.sideBySide[name] }}</option>
       </select>
-      <button type="button" class="run-button is-secondary" :disabled="state.isRunning" @click="changeSeed">{{ t('Run with another seed', '別のシードで実行') }}</button>
-      <button type="button" class="run-button is-secondary" :disabled="state.isRunning" @click="reset">{{ t('Reset', '元に戻す') }}</button>
+      <button type="button" class="run-button is-secondary" :disabled="state.isRunning" @click="changeSeed">{{ t.editor.anotherSeed }}</button>
+      <button type="button" class="run-button is-secondary" :disabled="state.isRunning" @click="reset">{{ t.editor.reset }}</button>
     </RunToolbar>
     <p v-if="verdict" class="verdict" :class="verdict.isSame ? 'is-same' : 'is-different'">{{ verdict.text }}</p>
     <div class="side-by-side-panes">
@@ -70,7 +70,7 @@ function run() {
         <h3>{{ title }}</h3>
         <CodeEditor v-model="code[language]" :language="language" :label="title" @run="run" />
       </section>
-      <pre v-for="{ language, title } in panes" :key="`${language}-output`" class="run-output" tabindex="0" :aria-label="t(`Output of ${title}`, `${title} の実行結果`)">{{ outputs[language] || (state.isRunning ? '' : t('The output goes here.', 'ここに実行結果が表示されます。')) }}</pre>
+      <pre v-for="{ language, title } in panes" :key="`${language}-output`" class="run-output" tabindex="0" :aria-label="t.editor.outputOf(title)">{{ outputs[language] || (state.isRunning ? '' : t.editor.placeholder) }}</pre>
     </div>
   </div>
 </template>

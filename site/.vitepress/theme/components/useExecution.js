@@ -23,7 +23,7 @@ export function useExecution() {
         onOutput: (text) => {
           if (output.length > MAX_OUTPUT) return;
           output += text;
-          if (output.length > MAX_OUTPUT) output += t('\n(output truncated)\n', '\n（出力を省略しました）\n');
+          if (output.length > MAX_OUTPUT) output += t.value.editor.truncated;
           if (!isScheduled) {
             isScheduled = true;
             setTimeout(refresh, 50);
@@ -31,7 +31,7 @@ export function useExecution() {
         },
       });
     } catch (error) {
-      state.error = t(error.message, error.japanese ?? error.message);
+      state.error = error.translate?.(t.value) ?? error.message;
     } finally {
       refresh();
       state.duration = performance.now() - begin;

@@ -1,62 +1,61 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitepress';
+import { locales, prefix } from './locales.js';
 import { markdownLabels, themeLabels } from './labels.mjs';
 import { runnableFences } from './runnable-fences.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repository = 'https://github.com/kfly8/Test2-Tools-FastCheck';
 
-function navigation(ja) {
-  const t = (en, translation) => ja ? translation : en;
-  const base = ja ? '/ja' : '';
+function navigation(t, base) {
   return {
     nav: [
-      { text: t('Guide', 'ガイド'), link: base + '/guide/getting-started', activeMatch: '/guide/' },
-      { text: t('Playground', 'プレイグラウンド'), link: base + '/playground' },
-      { text: t('Compare with fast-check', 'fast-check と比較'), link: base + '/compare/side-by-side', activeMatch: '/compare/' },
-      { text: t('Reference', 'リファレンス'), link: base + '/reference' },
+      { text: t.nav.guide, link: base + '/guide/getting-started', activeMatch: '/guide/' },
+      { text: t.nav.playground, link: base + '/playground' },
+      { text: t.nav.compare, link: base + '/compare/side-by-side', activeMatch: '/compare/' },
+      { text: t.nav.reference, link: base + '/reference' },
     ],
     sidebar: [
       {
-        text: t('Introduction', '入門'),
+        text: t.nav.introduction,
         items: [
-          { text: t('Getting started', 'はじめに'), link: base + '/guide/getting-started' },
-          { text: t('Properties', 'プロパティ'), link: base + '/guide/properties' },
-          { text: t('Reading a failure', '失敗レポートの読み方'), link: base + '/guide/failures' },
+          { text: t.nav.gettingStarted, link: base + '/guide/getting-started' },
+          { text: t.nav.properties, link: base + '/guide/properties' },
+          { text: t.nav.failures, link: base + '/guide/failures' },
         ],
       },
       {
-        text: t('Arbitraries', 'arbitrary'),
+        text: t.nav.arbitraries,
         items: [
-          { text: t('Primitives', '基本の値'), link: base + '/guide/primitives' },
-          { text: t('Strings and fake data', '文字列とダミーデータ'), link: base + '/guide/strings' },
-          { text: t('Arrays and hashes', '配列とハッシュ'), link: base + '/guide/composites' },
-          { text: t('Combining arbitraries', 'arbitrary を組み合わせる'), link: base + '/guide/combining' },
-          { text: t('Functions and other values', '関数とその他の値'), link: base + '/guide/others' },
+          { text: t.nav.primitives, link: base + '/guide/primitives' },
+          { text: t.nav.strings, link: base + '/guide/strings' },
+          { text: t.nav.composites, link: base + '/guide/composites' },
+          { text: t.nav.combining, link: base + '/guide/combining' },
+          { text: t.nav.others, link: base + '/guide/others' },
         ],
       },
       {
-        text: t('Going further', '応用'),
+        text: t.nav.further,
         items: [
-          { text: t('Configuration', '設定'), link: base + '/guide/configuration' },
-          { text: t('Model-based testing', 'モデルベーステスト'), link: base + '/guide/model-based-testing' },
-          { text: t('Asynchronous code', '非同期処理'), link: base + '/guide/asynchronous' },
+          { text: t.nav.configuration, link: base + '/guide/configuration' },
+          { text: t.nav.modelBasedTesting, link: base + '/guide/model-based-testing' },
+          { text: t.nav.asynchronous, link: base + '/guide/asynchronous' },
         ],
       },
       {
-        text: t('Is it really fast-check?', 'fast-check との比較'),
+        text: t.nav.comparison,
         items: [
-          { text: t('Side by side', '並べて比較'), link: base + '/compare/side-by-side' },
-          { text: t('All the arbitraries', 'すべての arbitrary を比較'), link: base + '/compare/arbitraries' },
-          { text: t('Coming from fast-check', 'fast-check との違い'), link: base + '/compare/differences' },
+          { text: t.nav.sideBySide, link: base + '/compare/side-by-side' },
+          { text: t.nav.allArbitraries, link: base + '/compare/arbitraries' },
+          { text: t.nav.differences, link: base + '/compare/differences' },
         ],
       },
       {
         items: [
-          { text: t('Playground', 'プレイグラウンド'), link: base + '/playground' },
-          { text: t('Reference', 'リファレンス'), link: base + '/reference' },
-          { text: t('Credits', 'クレジット'), link: base + '/credits' },
+          { text: t.nav.playground, link: base + '/playground' },
+          { text: t.nav.reference, link: base + '/reference' },
+          { text: t.nav.credits, link: base + '/credits' },
         ],
       },
     ],
@@ -80,55 +79,27 @@ function tokenize(text) {
   });
 }
 
-const searchJa = {
-  button: { buttonText: '検索', buttonAriaLabel: 'サイト内を検索' },
-  modal: {
-    displayDetails: '詳細を表示',
-    resetButtonTitle: '検索をリセット',
-    backButtonTitle: '検索を閉じる',
-    noResultsText: '該当する結果がありません',
-    footer: {
-      selectText: '選択', selectKeyAriaLabel: 'Enter キー',
-      navigateText: '移動', navigateUpKeyAriaLabel: '上矢印キー', navigateDownKeyAriaLabel: '下矢印キー',
-      closeText: '閉じる', closeKeyAriaLabel: 'Esc キー',
+const siteLocales = {};
+const searchLocales = {};
+for (const [locale, t] of Object.entries(locales)) {
+  siteLocales[locale] = {
+    label: t.label,
+    lang: locale === 'root' ? 'en' : locale,
+    description: t.description,
+    themeConfig: {
+      ...navigation(t, prefix(locale)),
+      ...t.theme,
+      outline: { level: [2, 3], label: t.outline },
+      editLink: { pattern: `${repository}/edit/main/site/:path`, text: t.editLink },
     },
-  },
-};
+  };
+  searchLocales[locale] = { translations: t.search };
+}
 
 export default defineConfig({
   title: 'Test2::Tools::FastCheck',
-  description: 'Property-based testing for Perl, ported from fast-check',
-  locales: {
-    root: { label: 'English', lang: 'en', themeConfig: navigation(false) },
-    ja: {
-      label: '日本語',
-      lang: 'ja',
-      description: 'JavaScript の fast-check を Perl に移植したプロパティベーステスト用ライブラリ',
-      themeConfig: {
-        ...navigation(true),
-        notFound: {
-          title: 'ページが見つかりません',
-          quote: 'ページが移動または削除された可能性があります。',
-          linkText: 'ホームに戻る',
-          linkLabel: '日本語版のホームに戻る',
-        },
-        outline: { level: [2, 3], label: 'このページの目次' },
-        docFooter: { prev: '前のページ', next: '次のページ' },
-        editLink: { pattern: `${repository}/edit/main/site/:path`, text: 'GitHub でこのページを編集' },
-        lastUpdated: { text: '最終更新日' },
-        langMenuLabel: '言語を選択',
-        sidebarMenuLabel: 'メニュー',
-        returnToTopLabel: 'ページ上部へ戻る',
-        skipToContentLabel: '本文へ移動',
-        darkModeSwitchLabel: '外観',
-        lightModeSwitchTitle: 'ライトモードに切り替える',
-        darkModeSwitchTitle: 'ダークモードに切り替える',
-        footer: {
-          message: 'Nicolas Dubien 氏による <a href="https://fast-check.dev/">fast-check</a>（MIT ライセンス）の Perl 移植版です。',
-        },
-      },
-    },
-  },
+  description: locales.root.description,
+  locales: siteLocales,
   cleanUrls: true,
   lastUpdated: true,
   head: [['link', { rel: 'icon', type: 'image/svg+xml', href: '/icon.svg' }]],
@@ -148,18 +119,13 @@ export default defineConfig({
     build: { target: 'es2022', chunkSizeWarningLimit: 2000 },
   },
   themeConfig: {
-    outline: [2, 3],
     search: {
       provider: 'local',
       options: {
         miniSearch: { options: { tokenize } },
-        locales: { ja: { translations: searchJa } },
+        locales: searchLocales,
       },
     },
     socialLinks: [{ icon: 'github', link: repository }],
-    editLink: { pattern: `${repository}/edit/main/site/:path` },
-    footer: {
-      message: 'Ported from <a href="https://fast-check.dev/">fast-check</a> by Nicolas Dubien, under the MIT License.',
-    },
   },
 });

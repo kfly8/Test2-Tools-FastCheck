@@ -12,7 +12,7 @@ const t = useTranslation();
 
 const selected = ref(playground[0].file);
 const code = ref(playground[0].code);
-const shareLabel = ref(t('Copy link', 'リンクをコピー'));
+const shareLabel = ref(t.value.editor.copyLink);
 const { state, start, stop } = useExecution();
 
 const run = () => start((options) => runPerl('script', code.value, options));
@@ -40,26 +40,26 @@ async function share() {
   window.dispatchEvent(new HashChangeEvent('hashchange'));
   try {
     await navigator.clipboard.writeText(location.href);
-    shareLabel.value = t('Copied', 'コピーしました');
+    shareLabel.value = t.value.editor.copied;
   } catch {
-    shareLabel.value = t('Copy it from the address bar', 'アドレスバーからコピーしてください');
+    shareLabel.value = t.value.editor.copyAddress;
   }
-  setTimeout(() => { shareLabel.value = t('Copy link', 'リンクをコピー'); }, 2000);
+  setTimeout(() => { shareLabel.value = t.value.editor.copyLink; }, 2000);
 }
 </script>
 
 <template>
   <div class="playground">
     <RunToolbar :state="state" @run="run" @stop="stop">
-      <select v-model="selected" class="run-field" :aria-label="t('Example', 'サンプル')">
-        <option v-if="!selected" value="">{{ t('From the link', 'リンクから読み込んだコード') }}</option>
-        <option v-for="example in playground" :key="example.file" :value="example.file">{{ t(example.title, example.titleJa) }}</option>
+      <select v-model="selected" class="run-field" :aria-label="t.editor.example">
+        <option v-if="!selected" value="">{{ t.editor.fromLink }}</option>
+        <option v-for="example in playground" :key="example.file" :value="example.file">{{ t.playground[example.file] }}</option>
       </select>
       <button type="button" class="run-button is-secondary" @click="share">{{ shareLabel }}</button>
     </RunToolbar>
     <div class="playground-panes">
-      <CodeEditor v-model="code" :label="t('Perl code', 'Perl コード')" @run="run" />
-      <pre class="run-output" tabindex="0" :aria-label="t('Output', '実行結果')">{{ state.output || (state.isRunning ? '' : t('The output goes here.', 'ここに実行結果が表示されます。')) }}</pre>
+      <CodeEditor v-model="code" :label="t.editor.perlCode" @run="run" />
+      <pre class="run-output" tabindex="0" :aria-label="t.editor.output">{{ state.output || (state.isRunning ? '' : t.editor.placeholder) }}</pre>
     </div>
   </div>
 </template>

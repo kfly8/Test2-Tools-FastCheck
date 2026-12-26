@@ -5,6 +5,7 @@ import { registerHooks } from 'node:module';
 import path from 'node:path';
 import * as fc from 'fast-check';
 import MarkdownIt from 'markdown-it';
+import { locales, translatedLanguages } from '../.vitepress/locales.js';
 import { parseInfo } from '../.vitepress/runnable-fences.mjs';
 import { runModule } from '../.vitepress/theme/perl/javascript.js';
 import { compareOutputs } from '../.vitepress/theme/perl/report.js';
@@ -44,13 +45,28 @@ async function checkSamples(code) {
   return died || output === '' ? output : undefined;
 }
 
+function checkDictionary(english, translation, path) {
+  assert.deepEqual(Object.keys(translation).sort(), Object.keys(english).sort(), path);
+  for (const [key, value] of Object.entries(english)) {
+    const name = `${path}.${key}`;
+    assert.equal(typeof translation[key], typeof value, name);
+    if (typeof value === 'object') checkDictionary(value, translation[key], name);
+  }
+}
+
+for (const lang of translatedLanguages) {
+  checkDictionary(locales.root, locales[lang], lang);
+}
+
 const markdown = new MarkdownIt({ html: true });
 // Forward slashes on Windows too
 const pages = fs.globSync('**/*.md', { cwd: site, exclude: ['node_modules/**', 'public/**'] })
   .map((page) => page.replaceAll(path.sep, '/'));
-const english = pages.filter((page) => !page.startsWith('ja/')).sort();
-const japanese = pages.filter((page) => page.startsWith('ja/')).sort();
-assert.deepEqual(japanese, english.map((page) => `ja/${page}`), 'Japanese pages must match the English pages');
+const english = pages.filter((page) => !translatedLanguages.some((lang) => page.startsWith(lang + '/'))).sort();
+for (const lang of translatedLanguages) {
+  const translated = pages.filter((page) => page.startsWith(lang + '/')).sort();
+  assert.deepEqual(translated, english.map((page) => `${lang}/${page}`), `${lang} pages must match the English pages`);
+}
 
 function parsePage(file) {
   const source = read(file);
@@ -67,10 +83,13 @@ function parsePage(file) {
 const runtime = await loadRuntime();
 for (const page of english) {
   const { tokens, blocks, steps, examples } = parsePage(page);
-  const translation = parsePage(`ja/${page}`);
-  assert.deepEqual(translation.blocks, blocks, `ja/${page}: code blocks differ`);
-  assert.deepEqual(translation.examples, examples, `ja/${page}: playground examples differ`);
-  assert.deepEqual(translation.steps, steps, `ja/${page}: shrinking steps differ`);
+  for (const lang of translatedLanguages) {
+    const file = `${lang}/${page}`;
+    const translation = parsePage(file);
+    assert.deepEqual(translation.blocks, blocks, `${file}: code blocks differ`);
+    assert.deepEqual(translation.examples, examples, `${file}: playground examples differ`);
+    assert.deepEqual(translation.steps, steps, `${file}: shrinking steps differ`);
+  }
 
   for (const token of tokens) {
     const runnable = token.type === 'fence' && parseInfo(token.info);
@@ -91,6 +110,9 @@ await check('index.md: ShrinkingSteps', async () => {
 });
 
 const examples = JSON.parse(read('examples/index.json'));
+for (const [group, names] of [['playground', examples.playground.map(({ file }) => file)], ['sideBySide', examples.sideBySide.map(({ name }) => name)]]) {
+  assert.deepEqual(Object.keys(locales.root[group]).sort(), names.sort(), `locales/en.js: titles of the ${group} examples`);
+}
 for (const { file, fails } of examples.playground) {
   await check(`playground/${file}`, () => checkScript(read(`examples/playground/${file}`), fails));
 }
@@ -113,7 +135,7 @@ for (const { name } of examples.sideBySide) {
     if (numLines !== numPortLines) return `${numLines} lines in JavaScript, ${numPortLines} in Perl: they are displayed side by side`;
     const expected = await javascript(original);
     const { output } = await perl(runScript, port, { javascriptStrings: true });
-    const { isSame, text } = compareOutputs(expected, output);
+    const { isSame, text } = compareOutputs(expected, output, locales.root.report);
     if (process.env.VERBOSE) console.log(`${text}\n${expected}\n${output}`);
     return isSame ? undefined : `${text}\n--- fast-check\n${expected}\n--- Perl\n${output}`;
   });

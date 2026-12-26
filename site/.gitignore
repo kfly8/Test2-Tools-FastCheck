@@ -4,4 +4,4 @@
 /.vitepress/dist/
 /.vitepress/theme/perl/assets.json
 /reference.md
-/ja/reference.md
+/*/reference.md
