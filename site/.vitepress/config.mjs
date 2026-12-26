@@ -65,15 +65,19 @@ function navigation(ja) {
 
 // VitePress serializes this function for the browser, so keep it self-contained.
 function tokenize(text) {
-  // Keep MiniSearch's default tokenizer for text without Japanese characters.
-  if (!/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u.test(text)) {
-    return text.split(/[\n\r\p{Z}\p{P}]+/u);
-  }
+  // Apply MiniSearch's separators to identifiers in both documents and queries.
+  const parts = text.split(/[\n\r\p{Z}\p{P}]+/u);
+  const japanese = /([\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}ー]+)/u;
+  if (!japanese.test(text)) return parts;
 
   const segmenter = new Intl.Segmenter('ja', { granularity: 'word' });
-  return Array.from(segmenter.segment(text))
-    .filter(({ isWordLike }) => isWordLike)
-    .map(({ segment }) => segment);
+  return parts.flatMap((part) => part.split(japanese)).flatMap((run) => {
+    if (!run) return [];
+    if (!japanese.test(run)) return [run];
+    return Array.from(segmenter.segment(run))
+      .filter(({ isWordLike }) => isWordLike)
+      .map(({ segment }) => segment);
+  });
 }
 
 const searchJa = {

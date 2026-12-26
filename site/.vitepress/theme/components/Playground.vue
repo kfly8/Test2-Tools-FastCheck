@@ -37,6 +37,7 @@ onMounted(readHash);
 
 async function share() {
   history.replaceState(history.state, '', `#code=${await encodeCode(code.value)}`);
+  window.dispatchEvent(new HashChangeEvent('hashchange'));
   try {
     await navigator.clipboard.writeText(location.href);
     shareLabel.value = t('Copied', 'コピーしました');
