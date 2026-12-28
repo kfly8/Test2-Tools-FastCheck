@@ -8,8 +8,8 @@ use Test2::Tools::FastCheck::Util
 # What the arbitraries share
 
 subtest numbers => sub {
-    is [ map { is_integer($_) ? 1 : 0 } 3, -3.0, 2.5, INFINITY, -INFINITY(), INFINITY / INFINITY, '3' ],
-       [ 1, 1, 0, 0, 0, 0, 0 ], 'is_integer';
+    ok is_integer($_), "$_ is an integer" for 3, -3.0;
+    ok !is_integer($_), "$_ is not" for 2.5, INFINITY, -INFINITY(), INFINITY / INFINITY, '3';
     is [ map { floor_log2($_) } 8, 7, 1, 0.5, 0.3 ], [ 3, 2, 0, -1, -2 ], 'floor_log2';
 
     my ($integer, $double) = (9007199254740991, unpack 'd', pack 'd', 9007199254740991);
@@ -28,7 +28,7 @@ subtest options => sub {
 
 subtest sizes => sub {
     my %expected = (xsmall => 12, small => 30, medium => 210, large => 2010, xlarge => 20010);
-    is { map { $_ => max_generated_length_from_size($_, 10, 1_000_000, 0) } keys %expected },
+    is { map { $_ => max_generated_length_from_size($_, 10, 1_000_000, 0) } sort keys %expected },
        \%expected, 'the maximal length for each size';
 };
 
