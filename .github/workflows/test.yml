@@ -67,18 +67,7 @@ jobs:
       - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
-      - name: Install Camello
-        env:
-          VERSION: 0.2.5
-          SHA256: 11a83e1db4a20c509f5971554669a11d64c7cf8388f995a602ade363db96dd0d
-        run: |
-          name="camello-$VERSION-x86_64-unknown-linux-musl"
-          curl -fsSLO "https://github.com/motemen/Camello/releases/download/v$VERSION/$name.tar.gz"
-          echo "$SHA256  $name.tar.gz" | sha256sum --check
-          mkdir "$RUNNER_TEMP/camello"
-          tar -xzf "$name.tar.gz" -C "$RUNNER_TEMP/camello"
-          dirname "$(find "$RUNNER_TEMP/camello" -type f -name camello)" >> "$GITHUB_PATH"
-          rm "$name.tar.gz"
+      - uses: kfly8/Camello@v0.2.5-kfly8.1
       - run: camello format --check lib t site/perl author/upstream author/lock.pl
       - run: camello check lib t site/perl author/upstream author/lock.pl
 
