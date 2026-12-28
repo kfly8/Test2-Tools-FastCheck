@@ -139,6 +139,17 @@ subtest 'missing arguments' => sub {
     like dies { fc->array() }, qr/^Too few arguments.* at \Q$0\E line/, 'reports the caller';
 };
 
+subtest 'equal bounds' => sub {
+    for my $case (
+        [ base64_string => fc->base64_string(min_length => 8, max_length => 8), 8 ],
+        [ sparse_array => fc->sparse_array($nat, min_num_elements => 3, max_length => 3), 3 ]
+    ) {
+        my ($name, $arb, $length) = @$case;
+        my @lengths = map { ref $_ ? scalar @$_ : length } fc->sample($arb, 20);
+        is [ grep { $_ != $length } @lengths ], [], $name;
+    }
+};
+
 subtest letrec => sub {
     my $letrec = fc->letrec(sub ($tie) { +{ x => $tie->('y') } });
 
@@ -163,6 +174,20 @@ subtest entity_graph => sub {
     for my $message (sort keys %invalid) {
         like dies { fc->entity_graph(\%arbs, $invalid{$message}) },
              qr/\Q$message\E.* at \Q$0\E line/, $message;
+    }
+
+    my sub to_b (@strategy) { return { arity => '1', type => 'b', @strategy } }
+
+    my @alone = (strategy => 'exclusive');
+
+    for my $fields ([ x => to_b(@alone), y => to_b() ], [ x => to_b(), y => to_b(@alone) ]) {
+        like dies { fc->entity_graph(\%arbs, [ a => $fields ]) },
+             qr/^Cannot mix exclusive with other strategies for type b at \Q$0\E line/,
+             'exclusive and any';
+    }
+
+    for my $fields ([ x => to_b(@alone), y => to_b(@alone) ], [ x => to_b(), y => to_b() ]) {
+        ok lives { fc->entity_graph(\%arbs, [ a => $fields ]) }, 'the same strategy twice';
     }
 };
 

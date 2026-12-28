@@ -17,6 +17,9 @@ package WithEpoch {
 }
 
 subtest 'shrinkable without context' => sub {
+    my $with_hole = [];
+    $with_hole->[1] = 1;
+
     my %expected = (
         domain => [
             fc->domain,
@@ -27,8 +30,8 @@ subtest 'shrinkable without context' => sub {
             [ fc->ip_v4, [ qw(0.0.0.0 255.1.2.3) ], [ qw(256.0.0.0 01.0.0.0 1.2.3 1.2.3.4.5) ] ],
         ip_v6 => [
             fc->ip_v6,
-            [ qw(:: ::1 1:2:3:4:5:6:7:8 ::1.2.3.4) ],
-            [ qw(1:2:3 1::2::3 g::), '1:2:3:4:5:6:7:8:9' ]
+            [ qw(:: ::1 1:: 1::8:9 1:2:3:4:5:6:7:8 1:2:3:4:5:6:7:: ::1.2.3.4 1:2:3:4:5:6:1.2.3.4) ],
+            [ qw(1:2:3 1::2::3 g:: 12345:: 1:2:3:4:5:6:7: 1:2:3:4:5:6:7:8:9 1.2.3.4) ]
         ],
         uuid => [
             fc->uuid(version => 4),
@@ -41,13 +44,63 @@ subtest 'shrinkable without context' => sub {
             [ 6, 1.5, '3', -0.0, undef, !!1, [] ]
         ],
         boolean => [ fc->boolean, [ !!0, !!1 ], [ 0, 1, '', undef ] ],
-        string  => [ fc->string(max_length => 3), [ '', 'abc' ], [ 'abcd', 12, "\n", undef ] ],
-        record  => [
+        string  => [
+            fc->string(max_length => 3),
+            [ '', 'abc' ],
+            [ 'abcd', 12, "\n", "\x{e9}", undef ]
+        ],
+        'float without integers' => [
+            fc->float(no_integer => 1, no_nan => 1, max => 8388606.5, max_excluded => 1),
+            [ 0.5, 8388605.5 ],
+            [ 1, 8388606.5, 8388607.5 ]
+        ],
+        'float without integers from an excluded minimum' => [
+            fc->float(no_integer => 1, no_nan => 1, min => -8388606.5, min_excluded => 1),
+            [ 0.5, -8388605.5 ],
+            [ 1, -8388606.5, -8388607.5 ]
+        ],
+        'double between strings' => [
+            fc->double(min => '1', max => '2'),
+            [ 1, 1.5, 2 ],
+            [ 0.5, 3 ]
+        ],
+        'sparse_array without a hole' => [
+            fc->sparse_array(fc->nat, max_length => 2, min_num_elements => 2),
+            [ [ 1, 2 ] ],
+            [ [], [1], [ 1, 2, 3 ], $with_hole ]
+        ],
+        record => [
             fc->record({ x => fc->nat, y => fc->nat }, required_keys => ['x']),
             [ { x => 1 }, { x => 1, y => 2 } ],
             [ {}, { x => 1, z => 1 }, { x => 'a' }, bless({ x => 1 }, 'A') ]
         ],
-        falsy   => [ fc->falsy, [ !!0, undef, 0, '0', '' ], [ 1, 'a', '00', 0.5 ] ],
+        falsy         => [ fc->falsy, [ !!0, undef, 0, '0', '' ], [ 1, 'a', '00', 0.5 ] ],
+        base64_string => [
+            fc->base64_string,
+            [ '', 'abcd', 'abc=', 'ab==' ],
+            [ 'abc', 'a===', 'ab=', 'ab*d', 'A=bc', 12 ]
+        ],
+        web_segment => [
+            fc->web_segment,
+            [ '', 'a', '%41', '%C3%A9', '%F0%9F%90%B1' ],
+            [ '%4', '%zz', '%C3', '%c3%a9', 'a/b', 12 ]
+        ],
+        web_path      => [ fc->web_path, [ '', '/a/b', '/%C3%A9' ], [ 'a/b', '/%zz', undef ] ],
+        web_authority => [
+            fc->web_authority(with_port => 1),
+            [ 'a.com', 'a.com:80' ],
+            [ 'a.com:', ':80', 'a.com:99999' ]
+        ],
+        ip_v4_extended => [
+            fc->ip_v4_extended,
+            [ qw(127.1 0x7f.1 0177.0.0.1 0x7f000001 1.2.65535) ],
+            [ qw(256.1 1.2.3.4.5 4294967296 1.2.65536 08.1 0x.1), '', 12 ]
+        ],
+        email_address => [
+            fc->email_address,
+            [ qw(a@b.com a.b@c.org) ],
+            [ qw(.a@b.com a..b@c.com a@b a.com) ]
+        ],
         big_int => [
             fc->big_int(-5, 5),
             [ map { Math::BigInt->new($_) } -5, 0, 5 ],
@@ -241,6 +294,26 @@ subtest depth => sub {
     is fc->get_depth_context_for($identifier)->{depth}, 0, 'starts at zero';
     fc->sample($tree->(depth_identifier => $identifier), 20);
     is fc->get_depth_context_for($identifier)->{depth}, 0, 'and goes back to zero';
+};
+
+subtest 'depth of the values without context' => sub {
+    my %limit  = (max_depth => 1, depth_identifier => 'shared');
+    my $nested = fc->oneof(\%limit, fc->constant('b'), fc->constant('c'));
+    my $arb    = fc->oneof(\%limit, fc->constant('a'), $nested);
+
+    ok $nested->can_shrink_without_context('c'), 'at the top';
+    ok $arb->can_shrink_without_context('b'), 'the first one is available when it is too deep';
+    ok !$arb->can_shrink_without_context('c'), 'but not the other ones';
+};
+
+subtest 'last index of a sparse array' => sub {
+    my $arb = fc->sparse_array(fc->nat, max_length => 3);
+    my (@last, @after);
+    $last[2]  = 1;
+    $after[3] = 1;
+
+    ok $arb->can_shrink_without_context(\@last), 'the last one';
+    ok !$arb->can_shrink_without_context(\@after), 'the one after';
 };
 
 subtest 'errors while generating leave the depth untouched' => sub {
