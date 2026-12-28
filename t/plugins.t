@@ -157,6 +157,9 @@ subtest 'interrupt_after_time_limit' => sub {
 
     like dies { fc->assert($slow, plugins => [ fc->interrupt_after_time_limit(0) ]) },
          qr/^Property interrupted after 0 tests/, 'not a single run';
+    like dies {
+        fc->assert($slow, max_skips_per_run => 0, plugins => [ fc->interrupt_after_time_limit(0) ])
+    }, qr/^Property interrupted after 0 tests/, 'which is not too many skips';
 };
 
 subtest 'equal values' => sub {
