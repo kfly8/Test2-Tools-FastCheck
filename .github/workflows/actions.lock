@@ -6,6 +6,7 @@ workflows:
     '.github/workflows/lockfile.yml':
         - 'actions/checkout@v7.0.1'
         - 'github/gh-actions-lock@verify/v0.5.1'
+    '.github/workflows/mutation.yml': []
     '.github/workflows/pullfrog.yml':
         - 'actions/checkout@v7.0.1'
         - 'pullfrog/pullfrog@v0.1.189'
