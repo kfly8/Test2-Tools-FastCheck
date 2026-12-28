@@ -144,10 +144,12 @@ subtest 'equal bounds' => sub {
     is [ grep { length != 8 } @texts ], [], 'base64_string';
 
     my @arrays = fc->sample(fc->sparse_array($nat, min_num_elements => 3, max_length => 3), 20);
-    my @wrong  = grep {
+
+    my @wrong = grep {
         my $items = $_;
         @$items != 3 || grep { !exists $items->[$_] } 0 .. 2;
     } @arrays;
+
     is \@wrong, [], 'sparse_array: no room for a hole';
 };
 

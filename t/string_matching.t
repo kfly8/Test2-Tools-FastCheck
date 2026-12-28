@@ -158,11 +158,14 @@ subtest 'code points of the properties' => sub {
     }
 
     is ranges_of(0, 'ASCII_Hex_Digit'), [ [ 48, 57 ], [ 65, 70 ], [ 97, 102 ] ], 'only these ones';
+
     is ranges_of(1, 'ASCII_Hex_Digit'),
        [ [ 0, 47 ], [ 58, 64 ], [ 71, 96 ], [ 103, 0xd7ff ], [ 0xe000, 0x10ffff ] ],
        'the other ones, without the surrogates';
+
     is ranges_of(1, 'ASCII'), [ [ 128, 0xd7ff ], [ 0xe000, 0x10ffff ] ], 'without the first one';
     ok scalar(grep { $_->[0] == 0xaa && $_->[1] == 0xaa } @{ ranges_of(0, 'L') }), 'ranges of one';
+
     is $STRING_MATCHING->can('_posix_class')->('', 'alpha')->{ranges},
        [ [ 65, 90 ], [ 97, 122 ] ], 'a POSIX class';
 };
