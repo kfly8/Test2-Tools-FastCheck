@@ -35,6 +35,7 @@ my @cases = (
     [ sub { fc->float(min => 0.1) }, qr/^fc->float constraints\.min must be a 32-bit float/ ],
     [ sub { fc->date(min => 2, max => 1) }, qr/^fc->date max must be greater or equal to min/ ],
     [ sub { fc->date(min => 'today') }, qr/^fc->date min must be a number of seconds/ ],
+    [ sub { fc->date(min => fc->nat) }, qr/^fc->date min must be a number of seconds/ ],
     [ sub { fc->constant_from }, qr/^fc->constant_from expects at least one parameter/ ],
     [ sub { fc->map_to_constant }, qr/^fc->map_to_constant expects at least one option/ ],
     [
@@ -76,6 +77,12 @@ my @cases = (
         sub { fc->subarray([1], min_length => 2) },
         qr/^fc->subarray expects the minimal length to be between 0 and/
     ],
+    [
+        sub { fc->subarray([1], max_length => 2) },
+        qr/^fc->subarray expects the maximal length to be between 0 and/
+    ],
+    [ sub { fc->big_int(min => 'inf') }, qr/^fc->big_int expects min and max to be integers/ ],
+    [ sub { fc->big_int(max => 'one') }, qr/^fc->big_int expects min and max to be integers/ ],
     [
         sub { fc->shuffled_subarray([ 1, 2 ], min_length => 2, max_length => 1) },
         qr/^fc->shuffled_subarray expects the minimal length to be inferior/

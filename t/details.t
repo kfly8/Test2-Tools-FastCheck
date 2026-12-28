@@ -3,11 +3,18 @@ use utf8;
 use Test2::V0;
 use JSON::PP ();
 use List::Util qw(uniq);
+use Math::BigInt;
 use Test2::Tools::FastCheck;
 use Test2::Tools::FastCheck::Stream;
 use Time::Piece ();
 
 # Behaviours that random runs are unlikely to cover, or being specific to Perl
+
+package WithEpoch {
+    sub new ($class) { bless {}, $class }
+
+    sub epoch ($self) { 5 }
+}
 
 subtest 'shrinkable without context' => sub {
     my %expected = (
@@ -40,7 +47,38 @@ subtest 'shrinkable without context' => sub {
             [ { x => 1 }, { x => 1, y => 2 } ],
             [ {}, { x => 1, z => 1 }, { x => 'a' }, bless({ x => 1 }, 'A') ]
         ],
-        falsy => [ fc->falsy, [ !!0, undef, 0, '0', '' ], [ 1, 'a', '00', 0.5 ] ],
+        falsy   => [ fc->falsy, [ !!0, undef, 0, '0', '' ], [ 1, 'a', '00', 0.5 ] ],
+        big_int => [
+            fc->big_int(-5, 5),
+            [ map { Math::BigInt->new($_) } -5, 0, 5 ],
+            [ (map { Math::BigInt->new($_) } -6, 6, 'NaN'), 3, '3', undef ]
+        ],
+        int64 => [
+            Test2::Tools::FastCheck::Arbitrary::BigInt::int64(-5, 5),
+            [ -5, 0, 5 ],
+            [ -6, 6, 1.5, '3' ]
+        ],
+        date => [
+            fc->date(min => 0, max => 10),
+            [ map { scalar Time::Piece::gmtime($_) } 0, 10 ],
+            [ scalar Time::Piece::gmtime(11), WithEpoch->new, 5, undef ]
+        ],
+        ulid => [
+            fc->ulid,
+            [ qw(01ARZ3NDEKTSV4RRFFQ69G5FAV 00000000000000000000000000) ],
+            [ qw(01ARZ3NDEKTSV4RRFFQ69G5FA 01ARZ3NDEKTSV4RRFFQ69G5FAVV 01arz3ndektsv4rrffq69g5fav) ]
+        ],
+        lorem => [
+            fc->lorem(mode => 'sentences', max_count => 2),
+            [ 'Lorem ipsum.', 'Lorem. Dolor sit amet.' ],
+            [ 'Lorem ipsum', 'Lorem ipsumx', 'lorem ipsum.', 'Lorem ipsum,.', 'Lorems.', 12 ]
+        ],
+        clone    => [ fc->clone(fc->nat, 2), [ [ 1, 1 ] ], [ [1], [ 1, 1, 1 ], [ 1, 2 ], 'a', 2 ] ],
+        subarray => [
+            fc->subarray([ 1, 2, 2 ], min_length => 1, max_length => 2),
+            [ [1], [ 2, 2 ] ],
+            [ [], [ 1, 2, 2 ], [ 1, 1 ], [3], 'a', 1 ]
+        ],
     );
 
     for my $name (sort keys %expected) {
@@ -50,6 +88,61 @@ subtest 'shrinkable without context' => sub {
         ok !$arb->can_shrink_without_context($_), "$name rejects " . fc->stringify($_)
                 for @$rejected;
     }
+};
+
+subtest 'values tried when shrinking' => sub {
+    my sub shrunk ($arb, $value, $context = undef) {
+        my $stream = $arb->shrink($value, $context);
+        my @values;
+        while (defined(my $next = $stream->next)) {
+            push @values, $next->value
+        }
+        return \@values;
+    }
+
+    # The case of each letter is a bit: a native integer up to 62 of them, then a Math::BigInt
+    my $lower = sub ($s) { lc $s };
+    for my $length (61 .. 64) {
+        my $arb    = fc->mixed_case(fc->constant('a' x $length), untoggle_all => $lower);
+        my $values = shrunk($arb, 'A' x $length);
+        is [ scalar(@$values), @$values[ 0, -1 ] ],
+           [ $length, 'a' x $length, 'A' x ($length - 1) . 'a' ], "mixed_case: $length letters";
+    }
+
+    my ($five, $zero, $one) = map { Math::BigInt->new($_) } 5, 0, 1;
+    like dies { fc->big_int->shrink(@$_) }, qr/^Invalid context value passed to big_int/,
+         "big_int: $_->[1] is not between zero and $_->[0]"
+            for [ $five, -$one ], [ -$five, $one ];
+    ok lives { fc->big_int->shrink($zero, $_) }, "big_int: zero with $_" for $one, -$one;
+};
+
+subtest 'limits of the ranges' => sub {
+    is [ fc->sample(fc->date(min => 5, max => 5), 1) ]->[0]->epoch, 5, 'date: only one';
+    is [ map { "$_" } fc->sample(fc->big_int(3, 3), 2) ], [ 3, 3 ], 'big_int: only one';
+
+    my $limit = Math::BigInt->new(2)->bpow(255);
+
+    my sub accepts ($arb, $value) { $arb->can_shrink_without_context($value) ? 1 : 0 }
+
+    my sub limits ($arb, $min, $max) {
+        return [ map { accepts($arb, $_) } $min - 1, $min, $max, $max + 1 ];
+    }
+
+    is limits(fc->big_int, -$limit, $limit - 1), [ 0, 1, 1, 0 ], 'big_int: 256 bits by default';
+    is limits(fc->big_int(min => -5), Math::BigInt->new(-5), $limit - 1), [ 0, 1, 1, 0 ],
+       'big_int: from a negative number';
+    is limits(fc->big_int(min => 5), Math::BigInt->new(5), $limit + 24), [ 0, 1, 1, 0 ],
+       'big_int: from a positive number';
+    is limits(fc->big_int(max => -5), -$limit - 25, Math::BigInt->new(-5)), [ 0, 1, 1, 0 ],
+       'big_int: up to a negative number';
+
+    my $size_of = sub ($n) { length $n };
+    is [ Test2::Tools::FastCheck::Arbitrary::Integer::bias_numeric_range(@$_[ 0, 1 ], $size_of) ],
+       $_->[2], "biased ranges of $_->[0] to $_->[1]"
+            for [ -100, 0, [ [ -3, 0 ], [ -100, -97 ] ] ],
+            [ 0, 100, [ [ 0, 3 ], [ 97, 100 ] ] ],
+            [ -100, 100, [ [ -3, 3 ], [ 97, 100 ], [ -100, -97 ] ] ],
+            [ 7, 7, [ [ 7, 7 ] ] ];
 };
 
 subtest 'types of the values' => sub {
