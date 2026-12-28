@@ -140,14 +140,15 @@ subtest 'missing arguments' => sub {
 };
 
 subtest 'equal bounds' => sub {
-    for my $case (
-        [ base64_string => fc->base64_string(min_length => 8, max_length => 8), 8 ],
-        [ sparse_array => fc->sparse_array($nat, min_num_elements => 3, max_length => 3), 3 ]
-    ) {
-        my ($name, $arb, $length) = @$case;
-        my @lengths = map { ref $_ ? scalar @$_ : length } fc->sample($arb, 20);
-        is [ grep { $_ != $length } @lengths ], [], $name;
-    }
+    my @texts = fc->sample(fc->base64_string(min_length => 8, max_length => 8), 20);
+    is [ grep { length != 8 } @texts ], [], 'base64_string';
+
+    my @arrays = fc->sample(fc->sparse_array($nat, min_num_elements => 3, max_length => 3), 20);
+    my @wrong  = grep {
+        my $items = $_;
+        @$items != 3 || grep { !exists $items->[$_] } 0 .. 2;
+    } @arrays;
+    is \@wrong, [], 'sparse_array: no room for a hole';
 };
 
 subtest letrec => sub {
