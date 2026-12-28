@@ -82,6 +82,7 @@ subtest 'order of the plugins' => sub {
             fc->before_each(logged('before 1')),
             fc->after_each(logged('after 1')),
             fc->before_each(logged('before 2')),
+            fc->after_each(logged('after 2')),
             $around,
             fc->before_each(logged('before 3')),
             fc->after_each(logged('after 3'))
@@ -89,8 +90,18 @@ subtest 'order of the plugins' => sub {
     );
 
     is \@log,
-       [ 'before 1', 'before 2', 'start', 'before 3', 'run', 'after 3', 'end', 'after 1' ],
-       'the ones which follow each others are executed together';
+       [
+           'before 1',
+           'before 2',
+           'start',
+           'before 3',
+           'run',
+           'after 3',
+           'end',
+           'after 2',
+           'after 1'
+       ],
+       'after_each: from the last one to the first one';
 };
 
 subtest 'global plugins' => sub {
