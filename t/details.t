@@ -155,6 +155,7 @@ subtest 'values tried when shrinking' => sub {
 
     # The case of each letter is a bit: a native integer up to 62 of them, then a Math::BigInt
     my $lower = sub ($s) { lc $s };
+
     for my $length (61 .. 64) {
         my $arb    = fc->mixed_case(fc->constant('a' x $length), untoggle_all => $lower);
         my $values = shrunk($arb, 'A' x $length);
@@ -163,9 +164,11 @@ subtest 'values tried when shrinking' => sub {
     }
 
     my ($five, $zero, $one) = map { Math::BigInt->new($_) } 5, 0, 1;
+
     like dies { fc->big_int->shrink(@$_) }, qr/^Invalid context value passed to big_int/,
          "big_int: $_->[1] is not between zero and $_->[0]"
             for [ $five, -$one ], [ -$five, $one ];
+
     ok lives { fc->big_int->shrink($zero, $_) }, "big_int: zero with $_" for $one, -$one;
 };
 
@@ -182,14 +185,18 @@ subtest 'limits of the ranges' => sub {
     }
 
     is limits(fc->big_int, -$limit, $limit - 1), [ 0, 1, 1, 0 ], 'big_int: 256 bits by default';
+
     is limits(fc->big_int(min => -5), Math::BigInt->new(-5), $limit - 1), [ 0, 1, 1, 0 ],
        'big_int: from a negative number';
+
     is limits(fc->big_int(min => 5), Math::BigInt->new(5), $limit + 24), [ 0, 1, 1, 0 ],
        'big_int: from a positive number';
+
     is limits(fc->big_int(max => -5), -$limit - 25, Math::BigInt->new(-5)), [ 0, 1, 1, 0 ],
        'big_int: up to a negative number';
 
     my $size_of = sub ($n) { length $n };
+
     is [ Test2::Tools::FastCheck::Arbitrary::Integer::bias_numeric_range(@$_[ 0, 1 ], $size_of) ],
        $_->[2], "biased ranges of $_->[0] to $_->[1]"
             for [ -100, 0, [ [ -3, 0 ], [ -100, -97 ] ] ],

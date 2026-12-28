@@ -70,6 +70,7 @@ subtest 'class of the awaitables without any clue' => sub {
 
     my @loaded =
             grep { $INC{$_} } qw(Future.pm Mojo/Promise.pm Promise/XS.pm Promises.pm AnyEvent.pm);
+
     is \@loaded, [], 'none of them is loaded by this test';
 
     is kind_with(), undef, 'nothing is loaded';

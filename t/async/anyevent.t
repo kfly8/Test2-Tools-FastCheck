@@ -99,8 +99,10 @@ subtest 'failure given back by the scheduler' => sub {
     my $error;
 
     $condvar->croak('out of stock');
+
     $scheduler->schedule($condvar)
             ->cb(sub ($condvar) { $error = eval { $condvar->recv; 'none' } // $@ });
+
     $scheduler->wait_idle->recv;
     like $error, qr/^out of stock/, 'same reason';
 };

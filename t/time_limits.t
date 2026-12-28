@@ -37,8 +37,10 @@ subtest interrupt_after_time_limit => sub {
     }
 
     like check_with(50), { failed => 0, interrupted => 1, num_runs => 5 }, 'no run after the limit';
+
     like check_with(41), { failed => 0, interrupted => 1, num_runs => 5 },
          'a run which has started goes to its end';
+
     like check_with(80), { failed => 0, interrupted => 0, num_runs => 8 }, 'enough time';
 };
 
@@ -58,8 +60,10 @@ subtest 'errors of interrupt_after_time_limit' => sub {
     my @strict = (fail_on_interrupt => 1);
 
     is error_of($run, 50), undef, 'interrupted';
+
     like error_of($run, 50, @strict), qr/^Property interrupted after 5 tests\n\{ seed => 1 \}/,
          'fail_on_interrupt';
+
     is error_of($run, 80, @strict), undef, 'enough time';
     like error_of($run, 0), qr/^Property interrupted after 0 tests/, 'not a single run';
 };
@@ -84,6 +88,7 @@ subtest 'failure without the time to shrink it' => sub {
     my $details = fc->check($property, options_with(25));
     like $details, { failed => 1, interrupted => 1 }, 'interrupted while shrinking';
     ok $details->{counterexample}[0] > 301, 'not shrunk to the end';
+
     like dies { fc->assert($property, options_with(25)) }, qr/^Property failed after/,
          'reported as a failure';
 };
@@ -97,8 +102,10 @@ subtest 'interrupted by something else' => sub {
     for my $order ([ 0, 1 ], [ 1, 0 ]) {
         my $started = $now;
         my @options = (num_runs => 8, plugins => [ @plugins[@$order] ]);
+
         ok lives { fc->assert(lasting(sub ($n) { 10 }), @options) },
               'the plugin which fails is not the one which interrupts';
+
         is $now - $started, 50, 'interrupted by the other one';
     }
 };

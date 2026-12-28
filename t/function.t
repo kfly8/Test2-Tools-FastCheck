@@ -104,11 +104,13 @@ subtest 'the same arguments give the same arbitrary' => sub {
             for [ 1, 1 ], [ undef, undef ], [ [ 1, [2] ], [ 1, [2] ] ],
             [ { a => 1, b => [2] }, { b => [2], a => 1 } ],
             [ bless({ a => 1 }, 'A'), bless({ a => 1 }, 'A') ];
+
     is is_same(@$_), 0, 'not the same: ' . fc->stringify($_)
             for [ 1, '1' ], [ [1], 1 ], [ 1, [1] ], [ [1], [ 1, 2 ] ], [ [ 1, 2 ], [ 1, 3 ] ],
             [ [], {} ], [ { a => 1 }, { a => 2 } ], [ { a => undef }, { b => undef } ],
             [ { a => 1 }, { a => 1, b => 2 } ], [ { a => 1, b => 2 }, { a => 1 } ],
             [ {}, bless({}, 'A') ], [ bless({}, 'A'), {} ], [ bless({}, 'A'), bless({}, 'B') ];
+
     is is_same(nested(51), nested(51)), 1, 'compared up to 50 levels';
     is is_same(nested(52), nested(52)), 0, 'then given up';
 };

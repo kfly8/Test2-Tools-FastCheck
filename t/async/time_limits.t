@@ -56,8 +56,10 @@ ok Time::HiRes::time() - $start > 0.11, 'not too early';
     Time::HiRes::alarm(0.03);
     $start = Time::HiRes::time();
     $d     = fc->check($never_ends, plugins => [ fc->timeout(120) ], end_on_failure => 1);
+
     is $d->{error_instance}, 'Property timeout: exceeded limit of 120 milliseconds',
        'an alarm which is ignored';
+
     ok Time::HiRes::time() - $start > 0.11, 'not too early';
 
     sub count_alarm { ++$alarms }
@@ -71,13 +73,16 @@ ok Time::HiRes::time() - $start > 0.11, 'not too early';
 # Only the closest limit counts, whatever the order
 for my $limits ([ 30, 60_000 ], [ 60_000, 30 ]) {
     $start = Time::HiRes::time();
-    $d     = fc->check(
+
+    $d = fc->check(
         $never_ends,
         plugins        => [ map { fc->timeout($_) } @$limits ],
         end_on_failure => 1
     );
+
     is $d->{error_instance}, 'Property timeout: exceeded limit of 30 milliseconds',
        "limits: @$limits";
+
     ok Time::HiRes::time() - $start < 5, 'on time';
 }
 
