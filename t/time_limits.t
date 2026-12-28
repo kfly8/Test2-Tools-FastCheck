@@ -95,9 +95,11 @@ subtest 'interrupted by something else' => sub {
     );
 
     for my $order ([ 0, 1 ], [ 1, 0 ]) {
+        my $started = $now;
         my @options = (num_runs => 8, plugins => [ @plugins[@$order] ]);
         ok lives { fc->assert(lasting(sub ($n) { 10 }), @options) },
               'the plugin which fails is not the one which interrupts';
+        is $now - $started, 50, 'interrupted by the other one';
     }
 };
 

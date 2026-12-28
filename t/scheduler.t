@@ -42,21 +42,24 @@ subtest register_awaitable => sub {
     $d = fc->check(fc->property(fc->nat, sub ($n) { TinyPromise->resolved($n < 5) }));
     is $d->{counterexample}, [5], 'registered';
 
-    my %functions = (
-        then  => sub { },
-        defer => sub { },
-        wait  => sub ($value) { "waited by $value->[0]" }
-    );
-
-    my sub result_of ($class) {
-        return Test2::Tools::FastCheck::Awaitable::wait_for(bless [$class], $class);
+    my sub register ($class, $result) {
+        fc->register_awaitable(
+            $class,
+            then  => sub { },
+            defer => sub { },
+            wait  => sub ($value) { $result }
+        );
     }
 
-    fc->register_awaitable('My::Awaitable', %functions, wait => sub ($value) { 'first' });
-    fc->register_awaitable('My::Other', %functions);
-    fc->register_awaitable('My::Awaitable', %functions);
-    is result_of('My::Awaitable'), 'waited by My::Awaitable', 'registered again';
-    is result_of('My::Other'), 'waited by My::Other', 'the other classes are kept';
+    my sub result_of ($class) {
+        return Test2::Tools::FastCheck::Awaitable::wait_for(bless [], $class);
+    }
+
+    register('My::Awaitable', 'first');
+    register('My::Other', 'other');
+    register('My::Awaitable', 'second');
+    is result_of('My::Awaitable'), 'second', 'registered again';
+    is result_of('My::Other'), 'other', 'the other classes are kept';
 };
 
 subtest 'class of the awaitables without any clue' => sub {
