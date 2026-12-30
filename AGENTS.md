@@ -44,10 +44,10 @@ does not fit on the line of a pair (`key => $x ? ... : ...`), give it a name fir
 ```sh
 prove -l t/parity.t                              # comparison with fast-check, 10 seconds
 PARITY_ONLY="array,ip v6" prove -l t/parity.t    # only some of its cases
-prove -l t/async                                 # with each library, `cpm install -g --feature async` first
+caravan exec -- prove -l t/async                 # with each library, `caravan install --feature async` first
 prove -lr t                                      # everything
-camello format lib t site/perl author/upstream author/lock.pl    # layout, checked by the CI
-camello check lib t site/perl author/upstream author/lock.pl     # lint, checked by the CI
+camello format lib t site/perl author/upstream    # layout, checked by the CI
+camello check lib t site/perl author/upstream     # lint, checked by the CI
 cd author/parity && npm ci && npm run generate    # records the fixtures again
 cd author/upstream && npm ci && npm run status    # what is left to port
 ```
@@ -61,9 +61,10 @@ the modules fail otherwise.
   Run it after having changed a `uses:`. Dependabot updates both, every month. It does not support the workflows of
   another repository: the ones of [cpan-workflows](https://github.com/kfly8/cpan-workflows) are pinned to a commit.
 - npm: `package-lock.json`, installed by `npm ci --ignore-scripts`.
-- CPAN, for what gets published: `site/` (Future) has a `cpanfile`, and an index of CPAN reduced to what it needs,
-  `02packages.details.txt`. `cpm` cannot install anything else. After having changed the `cpanfile`, run
-  `perl author/lock.pl site`, with Perl 5.42 and Carton. Minilla is locked the same way by cpan-workflows.
+- CPAN, for what gets published: `site/` (Future) has a `cpanfile`, and a `cpanfile.snapshot` with the checksums next to
+  it. [Caravan](https://github.com/miyagawa/caravan) installs nothing else with `--frozen`, and its own version is locked
+  in `site.yml`. After having changed the `cpanfile`, run `caravan install` in `site/`, with Perl 5.42. Minilla is locked
+  the same way by cpan-workflows.
 - CPAN, for the tests: nothing is locked, on purpose. They have to fail when a new version of a dependency breaks the
   module, as it would for the users. These jobs can only read the repository, and publish nothing.
 - Caches: none, as any job of `main` can write in the ones restored by another job, including the release.
@@ -113,7 +114,7 @@ and has to be executed again when `lib/` or `site/perl/` change.
 
 ```sh
 cd site && npm ci
-npm run assets     # requires Future and Perl 5.42, use PERL=/path/to/perl if this is not the default one
+caravan exec -- npm run assets     # requires Perl 5.42, and `caravan install` first
 npm run check      # executes all the examples, and compares with fast-check using a random seed
 npm run dev
 ```

@@ -8,6 +8,9 @@
 
 /carton.lock
 /.carton/
+.caravan/
+/cpanfile.snapshot
+/cpanfile.snapshot.sha256
 /local/
 
 nytprof.out
