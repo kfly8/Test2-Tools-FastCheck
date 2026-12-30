@@ -66,7 +66,7 @@ jobs:
 
   # What tagpr.yml and release.yml do, before a release needs it
   dist:
-    uses: kfly8/cpan-workflows/.github/workflows/dist.yml@5d93baffaaa60867b52a59786052ec769998bc79 # v1.1.0
+    uses: kfly8/cpan-workflows/.github/workflows/dist.yml@52db23f011450c8ba1a51ebbd06564f008a24f22 # v1.5.0
 
   format:
     runs-on: ubuntu-26.04
