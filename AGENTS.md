@@ -67,7 +67,8 @@ the modules fail otherwise.
   the same way by cpan-workflows.
 - CPAN, for the tests: nothing is locked, on purpose. They have to fail when a new version of a dependency breaks the
   module, as it would for the users. These jobs can only read the repository, and publish nothing.
-- Caches: none, as any job of `main` can write in the ones restored by another job, including the release.
+- Caches: none, as any job of `main` can write in the ones restored by another job, including the release. Only
+  `mutation.yml` has one: it runs for pull requests, and `main` does not restore what they save.
 
 `t/async` has its own jobs, with the feature `async` of the `cpanfile`. The other ones run without these modules.
 
