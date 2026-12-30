@@ -26,7 +26,6 @@ jobs:
         with:
           perl-version: ${{ matrix.perl }}
           enable-modules-cache: false
-      # The latest Caravan, to find problems early
       - uses: miyagawa/setup-caravan@v1.0.0
         with:
           perl-version: system
@@ -56,7 +55,6 @@ jobs:
         with:
           perl-version: ${{ matrix.perl }}
           enable-modules-cache: false
-      # The latest Caravan, to find problems early
       - uses: miyagawa/setup-caravan@v1.0.0
         with:
           perl-version: system
