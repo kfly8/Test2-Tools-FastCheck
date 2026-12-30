@@ -16,7 +16,7 @@ on 'test' => sub {
 };
 
 # What t/async covers. Using the distribution, or installing it, does not require any of them.
-#   cpm install -g --feature async && ASYNC_TESTS=required prove -l t/async
+#   caravan install --feature async && ASYNC_TESTS=required caravan exec -- prove -l t/async
 feature 'async', 'Tests with the event loops and the classes of promises' => sub {
     on 'test' => sub {
         requires 'AnyEvent';

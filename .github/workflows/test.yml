@@ -26,11 +26,17 @@ jobs:
         with:
           perl-version: ${{ matrix.perl }}
           enable-modules-cache: false
-      - name: Install dependencies
-        run: cpm install -g --with-all
+      # The latest Caravan, to find problems early
+      - uses: miyagawa/setup-caravan@v1.0.0
+        with:
+          perl-version: system
+          cache: false
+      # caravan install is for a project, and leaves out what Build.PL needs
+      - run: caravan lib install Module::Build::Tiny
+      - run: caravan install
       - run: perl Build.PL
       - run: ./Build
-      - run: ./Build test
+      - run: caravan exec -- prove -br t
 
   # With each of them, listed by the feature "async" of the cpanfile
   async:
@@ -50,9 +56,13 @@ jobs:
         with:
           perl-version: ${{ matrix.perl }}
           enable-modules-cache: false
-      - name: Install dependencies
-        run: cpm install -g --with-all --feature async
-      - run: prove -lr t/async
+      # The latest Caravan, to find problems early
+      - uses: miyagawa/setup-caravan@v1.0.0
+        with:
+          perl-version: system
+          cache: false
+      - run: caravan install --feature async
+      - run: caravan exec -- prove -lr t/async
         env:
           ASYNC_TESTS: required # instead of skipping what is not installed
 
@@ -68,8 +78,8 @@ jobs:
         with:
           persist-credentials: false
       - uses: kfly8/Camello@v0.2.5-kfly8.1
-      - run: camello format --check lib t site/perl author/upstream author/lock.pl
-      - run: camello check lib t site/perl author/upstream author/lock.pl
+      - run: camello format --check lib t site/perl author/upstream
+      - run: camello check lib t site/perl author/upstream
 
   # The outputs of fast-check stored in t/parity are the ones of the pinned version
   parity:

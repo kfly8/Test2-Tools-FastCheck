@@ -28,12 +28,19 @@ jobs:
         with:
           perl-version: "5.42"
           enable-modules-cache: false
-      - run: cpm install -g --no-default-resolvers --resolver 02packages,02packages.details.txt,https://cpan.metacpan.org
+      # What gets published is locked: Caravan here, and the modules by cpanfile.snapshot
+      - uses: miyagawa/setup-caravan@v1.0.0
+        with:
+          version: 1.0.3
+          checksum: beecf5bfe78dc0cb16ecc299f00199de6aec5b554b335ec5d4d246b8d516fd1b
+          perl-version: system
+          cache: false
+      - run: caravan install --frozen
       - uses: actions/setup-node@v7.2.0
         with:
           node-version: 24
       - run: npm ci --ignore-scripts
-      - run: npm run assets
+      - run: caravan exec -- npm run assets
       - run: npm run check
       - run: npm run build
       - uses: actions/upload-pages-artifact@v5.0.1
