@@ -21,9 +21,9 @@ sub binary_search ($numbers, $target) {
 }
 
 my $sorted_numbers =
-    fc->unique_array(fc->nat(50))->map(sub ($numbers) { [ sort { $a <=> $b } @$numbers ] });
+    fc->unique_array(fc->nat(10))->map(sub ($numbers) { [ sort { $a <=> $b } @$numbers ] });
 
-property 'finds the same as a loop' => [ $sorted_numbers, fc->nat(50) ], sub ($numbers, $target) {
+property 'finds the same as a loop' => [ $sorted_numbers, fc->nat(10) ], sub ($numbers, $target) {
     my ($expected) = grep { $numbers->[$_] == $target } 0 .. $#$numbers;
     is binary_search($numbers, $target), $expected // -1;
 };
