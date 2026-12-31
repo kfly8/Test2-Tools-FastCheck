@@ -30,11 +30,9 @@ jobs:
         with:
           perl-version: system
           cache: false
-      # caravan install is for a project, and leaves out what Build.PL needs
-      - run: caravan lib install Module::Build::Tiny
       - run: caravan install
-      - run: perl Build.PL
-      - run: ./Build
+      - run: perl Makefile.PL
+      - run: make
       - run: caravan exec -- prove -br t
 
   # With each of them, listed by the feature "async" of the cpanfile
