@@ -11,7 +11,7 @@ use ExtUtils::MakeMaker 6.64;
 my %WriteMakefileArgs = (
     NAME     => 'Test2::Tools::FastCheck',
     DISTNAME => 'Test2-Tools-FastCheck',
-    VERSION  => 'v0.0.5',
+    VERSION  => 'v0.0.6',
     EXE_FILES => [glob('script/*'), glob('bin/*')],
     CONFIGURE_REQUIRES => {
   "ExtUtils::MakeMaker" => "6.64"
