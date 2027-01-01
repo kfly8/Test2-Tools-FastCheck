@@ -9,7 +9,7 @@ workflows:
     '.github/workflows/mutation.yml': []
     '.github/workflows/pullfrog.yml':
         - 'actions/checkout@v7.0.1'
-        - 'pullfrog/pullfrog@v0.1.189'
+        - 'pullfrog/pullfrog@v0.1.204'
     '.github/workflows/release.yml': []
     '.github/workflows/site.yml':
         - 'actions/checkout@v7.0.1'
@@ -91,9 +91,9 @@ dependencies:
         repo_id: 1515931993
         uses:
             - 'actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9'
-    'pullfrog/pullfrog@v0.1.189':
-        ref: 'v0.1.189'
-        commit: 'sha1-d4ce1ef1d8aded8c366716559453c0d967e29837'
+    'pullfrog/pullfrog@v0.1.204':
+        ref: 'v0.1.204'
+        commit: 'sha1-688120843bcb22ed96d190c407c781ca03b6a729'
         owner_id: 223181266
         repo_id: 1032749534
     'shogo82148/actions-setup-perl@v1.44.6':
