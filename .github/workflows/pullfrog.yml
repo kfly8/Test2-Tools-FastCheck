@@ -24,7 +24,7 @@ jobs:
       - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
-      - uses: pullfrog/pullfrog@v0.1.189
+      - uses: pullfrog/pullfrog@v0.1.204
         with:
           prompt: ${{ inputs.prompt }}
           # A name of Pullfrog, following the latest version. The effort was ignored with the name of a version.
